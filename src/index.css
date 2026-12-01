@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --rw-crimson: #c91e2f;
+  --rw-black: #020202;
+  --rw-surface: #ffffff;
+  --rw-bg: #f4f5f7;
+  --rw-border: #e2e5ea;
+  --rw-text: #111827;
+  --rw-muted: #4b5563;
+  --rw-ok: #15803d;
+  --rw-ok-bg: #dcfce7;
+  --rw-warn: #b45309;
+  --rw-warn-bg: #fef3c7;
+  --rw-crit: #c91e2f;
+  --rw-crit-bg: #fee2e2;
+  --rw-info: #1d4ed8;
+  --rw-info-bg: #dbeafe;
+}
+html.dark {
+  color-scheme: dark;
+  --rw-surface: #14161a;
+  --rw-bg: #0b0c0e;
+  --rw-border: #262a33;
+  --rw-text: #f3f4f6;
+  --rw-muted: #9ca3af;
+  --rw-ok: #4ade80;
+  --rw-ok-bg: rgba(21, 128, 61, 0.22);
+  --rw-warn: #fbbf24;
+  --rw-warn-bg: rgba(180, 83, 9, 0.25);
+  --rw-crit: #f87171;
+  --rw-crit-bg: rgba(201, 30, 47, 0.25);
+  --rw-info: #60a5fa;
+  --rw-info-bg: rgba(29, 78, 216, 0.25);
+}
+html[lang="en"] body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+html[lang="ar"] body {
+  font-family: "Swissra", "Cairo", Tahoma, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-body;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .tap {
+    @apply min-h-[48px] min-w-[48px];
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .btn {
+    @apply inline-flex min-h-[48px] min-w-[48px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-crimson text-white;
+  }
+  .btn-outline {
+    @apply border border-line bg-surface;
+  }
+  .btn-big {
+    @apply w-full rounded-2xl py-4 text-xl font-extrabold;
+  }
+  .field {
+    @apply min-h-[48px] w-full rounded-xl border-2 border-line bg-page px-3 py-2 font-bold text-body;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-bold text-muted;
+  }
+  .th {
+    @apply px-2 py-2 text-start text-xs font-bold uppercase text-muted;
+  }
+  .td {
+    @apply px-2 py-2.5 text-sm;
+  }
+}
+
+/* iOS zooms the page when a focused control is under 16px. */
+@media (max-width: 639px) {
+  input.text-sm,
+  select.text-sm {
+    font-size: 16px;
+  }
+
+  /* Each row becomes a card; each cell is labelled from its data-label. */
+  table.stack,
+  .stack tbody,
+  .stack tr {
+    display: block;
+  }
+  .stack thead {
+    display: none;
+  }
+  .stack tr {
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--rw-border);
+    border-radius: 0.75rem;
+    padding: 0.25rem 0.25rem;
+  }
+  .stack td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    text-align: end;
+  }
+  .stack td::before {
+    content: attr(data-label);
+    text-align: start;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--rw-muted);
+  }
+  /* Number cells run left-to-right, so flip them to keep the label on the right in Arabic. */
+  html[dir="rtl"] .stack td.num {
+    flex-direction: row-reverse;
+  }
+}
