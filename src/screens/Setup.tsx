@@ -5,9 +5,10 @@ import { PROGRAMS } from "../data/mock";
 import { freshData } from "../data/repository";
 import { MAX_TANK_L, round } from "../domain/calc";
 import { useStore } from "../store";
+import { ChecklistTemplates } from "./ChecklistTemplates";
 import { Users } from "./Users";
 
-type Tab = "chemicals" | "programs" | "users";
+type Tab = "chemicals" | "programs" | "checklists" | "users";
 
 export function Setup() {
   const { dispatch, s, synced } = useStore();
@@ -33,11 +34,12 @@ export function Setup() {
         options={[
           { value: "chemicals", label: s.setup.tabChemicals },
           { value: "programs", label: s.setup.tabPrograms },
-          ...(synced ? [{ value: "users" as const, label: s.users.tab }] : []),
+          ...(synced ? [{ value: "checklists" as const, label: s.ops.checklists.tab }, { value: "users" as const, label: s.users.tab }] : []),
         ]}
       />
       {tab === "chemicals" && <Chemicals />}
       {tab === "programs" && <Programs />}
+      {tab === "checklists" && <ChecklistTemplates />}
       {tab === "users" && <Users />}
     </div>
   );

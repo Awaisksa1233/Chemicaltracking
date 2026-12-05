@@ -17,7 +17,7 @@ function grab(video: HTMLVideoElement): string {
 type CameraError = "denied" | "unavailable";
 
 /** Full-screen live view. The camera is on only while this is mounted. */
-function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) => void; onClose: () => void }) {
+export function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) => void; onClose: () => void }) {
   const { s } = useStore();
   const video = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);

@@ -9,3 +9,18 @@ const MANAGER_ONLY: Action["type"][] = [
 export function canDo(role: Role, action: Action["type"]): boolean {
   return role === "manager" || !MANAGER_ONLY.includes(action);
 }
+
+/**
+ * Team-operations rules. Anyone signed in may add their own tasks, complete any task, comment, attach
+ * photos, tick checklists, report issues, adjust stock and request supplies. These are manager work.
+ */
+export type OpsOp =
+  | "taskAssignOthers" | "taskDelete" | "templateEdit" | "issueResolve" | "issueDelete"
+  | "supplyEdit" | "orderManage" | "anyEdit";
+
+const MANAGER_OPS: OpsOp[] = [
+  "taskAssignOthers", "taskDelete", "templateEdit", "issueResolve", "issueDelete",
+  "supplyEdit", "orderManage", "anyEdit",
+];
+
+export const canOps = (role: Role, op: OpsOp): boolean => role === "manager" || !MANAGER_OPS.includes(op);

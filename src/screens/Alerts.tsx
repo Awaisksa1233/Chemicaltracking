@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { PageHeader, Segmented, SeverityBadge } from "../components/ui";
+import { PageHeader, Pill, Segmented, SeverityBadge } from "../components/ui";
+import { useOps } from "../data/ops";
+import type { OpsSummary } from "../domain/ops";
+import { go, type Screen } from "../router";
 import { alertText, useStore } from "../store";
 import type { Alert, AlertStatus } from "../types";
 
 type Filter = "all" | AlertStatus;
 
 export function Alerts() {
-  const { data, s } = useStore();
+  const { data, s, synced } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
   const order = { open: 0, acknowledged: 1, resolved: 2 };
   const shown = data.alerts
@@ -15,6 +18,7 @@ export function Alerts() {
 
   return (
     <div className="space-y-5">
+      {synced && <TeamAttention />}
       <PageHeader title={s.alerts.title} subtitle={s.alerts.subtitle}>
         <Segmented
           value={filter}
@@ -82,5 +86,32 @@ function AlertRow({ alert }: { alert: Alert }) {
         </form>
       )}
     </div>
+  );
+}
+
+/** Read-only list of what needs attention in the team-operations modules, each row opening its screen. */
+function TeamAttention() {
+  const { s } = useStore();
+  const { data } = useOps<{ summary: OpsSummary }>("/api/ops/summary");
+  if (!data) return null;
+  const t = s.ops.attention;
+  const sum = data.summary;
+  const rows: { key: string; screen: Screen; tone: "crit" | "warn"; text: string }[] = [
+    ...sum.overdueTasks.map((x) => ({ key: `t${x.id}`, screen: "tasks" as const, tone: "crit" as const, text: t.overdue.replace("{t}", x.title) })),
+    ...sum.openIssues.map((x) => ({ key: `i${x.id}`, screen: "issues" as const, tone: "crit" as const, text: t.issue.replace("{t}", x.title) })),
+    ...sum.missedRuns.map((x) => ({ key: `r${x.id}`, screen: "checklists" as const, tone: "warn" as const, text: t.missed.replace("{t}", x.name).replace("{d}", x.date) })),
+    ...sum.lowSupplies.map((x) => ({ key: `s${x.id}`, screen: "supplies" as const, tone: "warn" as const, text: t.lowStock.replace("{t}", `${x.name} (${x.qty}/${x.minQty} ${x.unit})`) })),
+  ];
+  if (!rows.length) return null;
+  return (
+    <section className="card space-y-2 p-4 sm:p-5">
+      <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{t.title}</h2>
+      {rows.map((r) => (
+        <button key={r.key} type="button" onClick={() => go(r.screen)} className="flex w-full items-center gap-3 rounded-xl bg-page p-3 text-start">
+          <Pill tone={r.tone}>{s.nav[r.screen]}</Pill>
+          <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.text}</span>
+        </button>
+      ))}
+    </section>
   );
 }

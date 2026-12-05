@@ -1,6 +1,8 @@
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Droplet, Sunrise, Sunset } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Droplet, ListTodo, Sunrise, Sunset } from "lucide-react";
 import { Pill, StatusBadge } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
+import { useOps } from "../data/ops";
+import { isOverdue, type Task } from "../domain/ops";
 import { tankMetrics, totalCars } from "../domain/calc";
 import { go } from "../router";
 import { useStore } from "../store";
@@ -9,7 +11,7 @@ import type { Shift } from "../types";
 export const BAR_COLOR = { ok: "bg-ok", low: "bg-amber-500", critical: "bg-crit" };
 
 export function Home() {
-  const { data, s, lang, name } = useStore();
+  const { data, s, lang, name, synced } = useStore();
   const today = data.carDays.find((d) => d.date === data.today)!;
   const Chevron = lang === "ar" ? ChevronLeft : ChevronRight;
 
@@ -45,6 +47,8 @@ export function Home() {
           {s.home.logRefill}
         </button>
       </div>
+
+      {synced && <MyTasks />}
 
       <section className="card p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
@@ -113,5 +117,26 @@ export function Home() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Open tasks assigned to the signed-in person, with how many are overdue. */
+function MyTasks() {
+  const { s, user } = useStore();
+  const { data } = useOps<{ today: string; tasks: Task[] }>("/api/ops/tasks");
+  if (!data) return null;
+  const mine = data.tasks.filter((t) => t.status !== "done" && t.assigneeId === user?.id);
+  const late = mine.filter((t) => isOverdue(t, data.today)).length;
+  return (
+    <button type="button" onClick={() => go("tasks")} className="card flex w-full flex-wrap items-center justify-between gap-3 p-5 text-start transition hover:shadow-md">
+      <div className="flex items-center gap-3">
+        <ListTodo className="h-6 w-6 text-crimson" />
+        <div>
+          <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{s.ops.tasks.title}</h2>
+          <div className="text-2xl font-black"><span className="num">{mine.length}</span> <span className="text-base font-bold text-muted">{s.ops.tasks.mine}</span></div>
+        </div>
+      </div>
+      {late > 0 && <Pill tone="crit">{s.ops.tasks.overdueTag}: <span className="num">{late}</span></Pill>}
+    </button>
   );
 }
