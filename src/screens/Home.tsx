@@ -51,7 +51,7 @@ export function Home() {
       <section aria-labelledby="attn" className="card p-5">
         <h2 id="attn" className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{s.hub.attention}</h2>
         {items.length === 0 ? (
-          <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" />{s.hub.allClear}</p>
+          <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" aria-hidden="true" />{s.hub.allClear}</p>
         ) : (
           <ul className="space-y-2">
             {items.map((i) => (
@@ -71,7 +71,7 @@ export function Home() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {MODULES.map(({ id, key, Icon }) => (
             <button key={key} type="button" onClick={() => go(id)} className="card flex items-center gap-4 p-5 text-start transition hover:shadow-md">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-crimson text-white"><Icon className="h-6 w-6" /></span>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-crimson text-white"><Icon className="h-6 w-6" aria-hidden="true" /></span>
               <span>
                 <span className="block text-lg font-extrabold">{key === "chem" ? s.chem : s.nav[key]}</span>
                 <span className="block text-sm text-muted">{s.hub.desc[key]}</span>

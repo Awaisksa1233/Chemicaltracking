@@ -31,7 +31,7 @@ export function Tanks() {
       : shift === "opening" ? "bg-crimson text-white" : "bg-ink text-white";
     return (
       <button type="button" onClick={() => go("readings", shift)} className={`btn rounded-2xl py-4 text-lg font-extrabold ${style}`}>
-        <Icon className="h-6 w-6" />
+        <Icon className="h-6 w-6" aria-hidden="true" />
         {label}
       </button>
     );
@@ -43,7 +43,7 @@ export function Tanks() {
         {shiftButton("opening")}
         {shiftButton("closing")}
         <button type="button" onClick={() => go("refill")} className="btn rounded-2xl border-2 border-crimson bg-surface py-4 text-lg font-extrabold text-crimson">
-          <Droplet className="h-6 w-6" />
+          <Droplet className="h-6 w-6" aria-hidden="true" />
           {s.home.logRefill}
         </button>
       </div>
@@ -60,7 +60,7 @@ export function Tanks() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={today.confirmed ? "ok" : "warn"}>
-              {today.confirmed ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+              {today.confirmed ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Clock className="h-3.5 w-3.5" aria-hidden="true" />}
               {today.confirmed ? s.home.confirmed : s.home.pending}
             </Pill>
             <button type="button" onClick={() => go("cars")} className="btn btn-primary">{s.home.confirmEdit}</button>
@@ -96,7 +96,7 @@ export function Tanks() {
                   </div>
                   <div className="flex items-center gap-3">
                     <StatusBadge status={m.status} />
-                    <Chevron className="h-5 w-5 text-muted" />
+                    <Chevron className="h-5 w-5 text-muted" aria-hidden="true" />
                   </div>
                 </div>
                 <div className="h-3.5 w-full overflow-hidden rounded-full bg-page">
@@ -130,7 +130,7 @@ function MyTasks() {
   return (
     <button type="button" onClick={() => go("tasks")} className="card flex w-full flex-wrap items-center justify-between gap-3 p-5 text-start transition hover:shadow-md">
       <div className="flex items-center gap-3">
-        <ListTodo className="h-6 w-6 text-crimson" />
+        <ListTodo className="h-6 w-6 text-crimson" aria-hidden="true" />
         <div>
           <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{s.ops.tasks.title}</h2>
           <div className="text-2xl font-black"><span className="num">{mine.length}</span> <span className="text-base font-bold text-muted">{s.ops.tasks.mine}</span></div>

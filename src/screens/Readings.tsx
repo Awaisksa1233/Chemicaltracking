@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader, Segmented } from "../components/ui";
 import { go } from "../router";
 import { useStore } from "../store";
@@ -33,7 +33,11 @@ export function Readings({ shift }: { shift: Shift }) {
     return "";
   };
 
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setSaving(false), [data.readings]);
   const submit = () => {
+    if (saving) return;
+    setSaving(true);
     dispatch({
       type: "saveReadings",
       shift,
@@ -59,7 +63,7 @@ export function Readings({ shift }: { shift: Shift }) {
       {anySaved && (
         <div className={`card border-2 p-4 ${missing.length ? "border-warn bg-warnbg text-warn" : "border-ok bg-okbg text-ok"}`}>
           <div className="flex items-center gap-2 font-black">
-            {missing.length ? <AlertTriangle className="h-6 w-6" /> : <CheckCircle2 className="h-6 w-6" />}
+            {missing.length ? <AlertTriangle className="h-6 w-6" aria-hidden="true" /> : <CheckCircle2 className="h-6 w-6" aria-hidden="true" />}
             <span className="num">{data.tanks.length - missing.length} / {data.tanks.length}</span>
           </div>
           <div className="text-base font-bold">
@@ -103,7 +107,7 @@ export function Readings({ shift }: { shift: Shift }) {
             </div>
             {warn && (
               <div className="flex items-center gap-2 rounded-xl bg-warnbg p-3 text-sm font-bold text-warn">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
+                <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
                 {warn}
               </div>
             )}
@@ -111,8 +115,8 @@ export function Readings({ shift }: { shift: Shift }) {
         );
       })}
 
-      <button type="button" onClick={submit} disabled={!changed.length} className="btn btn-primary btn-big">
-        <Save className="h-6 w-6" />
+      <button type="button" onClick={submit} disabled={!changed.length || saving} className="btn btn-primary btn-big">
+        <Save className="h-6 w-6" aria-hidden="true" />
         {s.readings.submit}
         <span className="num text-base">({changed.length} {s.readings.entered})</span>
       </button>

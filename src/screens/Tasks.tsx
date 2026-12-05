@@ -6,6 +6,7 @@ import { PhotoStrip } from "../components/PhotoStrip";
 import { PageHeader, Pill, Segmented } from "../components/ui";
 import { send, usePeople, useOps, type Person } from "../data/ops";
 import { compareTasks, isOverdue, PRIORITIES, TASK_STATUSES, type Priority, type Task, type TaskStatus } from "../domain/ops";
+import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 
 type Filter = "mine" | "all" | "overdue" | "done";
@@ -46,7 +47,7 @@ function TasksInner() {
     <div className="space-y-5">
       <PageHeader title={s.ops.tasks.title} subtitle={s.ops.tasks.subtitle}>
         <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="btn btn-primary">
-          <Plus className="h-4 w-4" />{s.ops.tasks.new}
+          <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.tasks.new}
         </button>
       </PageHeader>
       {adding && (
@@ -123,13 +124,14 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
   onPatch: (body: Record<string, unknown>) => Promise<void>; onReload: () => Promise<void>; canDelete: boolean;
 }) {
   const { s, user, role, toast } = useStore();
+  const { confirm } = useConfirm();
   const late = isOverdue(t, today);
   const done = t.status === "done";
   const tone = { high: "crit", normal: "info", low: "ok" } as const;
   const Chevron = expanded ? ChevronUp : ChevronDown;
 
   const remove = async () => {
-    if (!window.confirm(s.ops.tasks.deleteConfirm)) return;
+    if (!(await confirm(s.ops.tasks.deleteConfirm))) return;
     const r = await send(`/api/ops/tasks/${t.id}`, "DELETE");
     if (!r.ok) return toast(r.error || s.ops.failed);
     toast(s.ops.tasks.deleted);
@@ -142,7 +144,7 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
         <button type="button" aria-label={done ? s.ops.tasks.reopen : s.ops.tasks.markDone}
           onClick={() => void onPatch({ status: done ? "open" : "done" })}
           className={`btn shrink-0 px-0 ${done ? "btn-primary" : "btn-outline"}`}>
-          {done ? <RotateCcw className="h-5 w-5" /> : <Check className="h-5 w-5" />}
+          {done ? <RotateCcw className="h-5 w-5" aria-hidden="true" /> : <Check className="h-5 w-5" aria-hidden="true" />}
         </button>
         <button type="button" aria-expanded={expanded} onClick={onToggle} className="min-w-0 flex-1 text-start">
           <div className={`text-lg font-extrabold ${done ? "text-muted line-through" : ""}`}>{t.title}</div>
@@ -152,8 +154,8 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
             {late && <Pill tone="crit">{s.ops.tasks.overdueTag}</Pill>}
             {t.dueDate && <span className="num text-xs text-muted">{s.ops.tasks.dueOn.replace("{d}", t.dueDate)}</span>}
             <span className="text-xs font-bold text-muted">{t.assigneeName ?? s.ops.unassigned}</span>
-            {t.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" /><span className="num">{t.photos.length}</span></span>}
-            {t.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" /><span className="num">{t.commentCount}</span></span>}
+            {t.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{t.photos.length}</span></span>}
+            {t.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{t.commentCount}</span></span>}
           </div>
         </button>
         <Chevron className="mt-1 h-5 w-5 shrink-0 text-muted" />
@@ -180,7 +182,7 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
           <CommentThread entityType="task" entityId={t.id} onChange={() => void onReload()} />
           {canDelete && (
             <button type="button" onClick={() => void remove()} className="btn btn-outline text-crit">
-              <Trash2 className="h-4 w-4" />{s.ops.delete}
+              <Trash2 className="h-4 w-4" aria-hidden="true" />{s.ops.delete}
             </button>
           )}
         </div>

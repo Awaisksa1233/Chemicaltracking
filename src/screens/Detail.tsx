@@ -22,7 +22,7 @@ export function Detail({ tankId }: { tankId?: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => go("tanks")} className="btn btn-outline">
-            <Back className="h-4 w-4" />
+            <Back className="h-4 w-4" aria-hidden="true" />
             {s.detail.back}
           </button>
           <div>
@@ -89,7 +89,7 @@ export function Detail({ tankId }: { tankId?: string }) {
         {!cycles.length ? (
           <p className="text-muted">{s.detail.noCycles}</p>
         ) : (
-          <table className="stack w-full border-collapse sm:min-w-[600px]">
+          <table className="stack w-full border-collapse lg:min-w-[600px]">
             <thead>
               <tr>
                 {[s.detail.range, s.detail.mix, s.detail.used, s.detail.lPerCar, s.detail.k, s.detail.days].map((h) => (

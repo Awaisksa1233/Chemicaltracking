@@ -69,11 +69,13 @@ function Shell() {
 
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
   useEffect(() => setMenu(false), [screen]);
   useEffect(() => {
     if (!menu) return;
+    menuRef.current?.querySelector<HTMLElement>("div button:not([aria-haspopup])")?.focus();
     const close = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); avatarRef.current?.focus(); } };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
@@ -94,13 +96,13 @@ function Shell() {
       {/* Sidebar (tablet and desktop) */}
       <aside className="fixed inset-y-0 start-0 z-50 hidden w-20 flex-col items-center gap-1 overflow-y-auto border-e border-line bg-surface py-3 sm:flex">
         <div className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white">RW</div>
-        <nav className="flex w-full flex-col gap-1 px-1.5">
+        <nav aria-label={s.navLabel} className="flex w-full flex-col gap-1 px-1.5">
           {TABS.map((t) => {
             const Icon = TAB_ICONS[t];
             return (
               <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => openTab(t)}
                 className={`relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[11px] font-bold ${tab === t ? "bg-crimson text-white" : "text-muted hover:bg-page"}`}>
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" aria-hidden="true" />
                 <span className="max-w-full truncate">{short(t)}</span>
                 {t === "chem" && openCount > 0 && (
                   <span className="num absolute end-1 top-1 rounded-full bg-crimson px-1.5 text-[10px] text-white ring-2 ring-surface">{openCount}</span>
@@ -122,12 +124,12 @@ function Shell() {
           </div>
 
           <div ref={menuRef} className="relative shrink-0">
-            <button type="button" aria-label={s.account} aria-expanded={menu} onClick={() => setMenu(!menu)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-page text-sm font-extrabold">
+            <button ref={avatarRef} type="button" aria-label={s.account} aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(!menu)}
+              className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-page text-sm font-extrabold">
               {initials}
             </button>
             {menu && (
-              <div role="menu" className="absolute end-0 top-12 z-50 w-64 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-lg">
+              <div className="absolute end-0 top-14 z-50 w-64 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-lg">
                 <div className="px-1">
                   <div className="truncate font-bold">{who}</div>
                   <div className="text-xs text-muted">{role === "manager" ? s.manager : s.shiftLead} · {date}</div>
@@ -143,16 +145,16 @@ function Shell() {
                   </div>
                 )}
                 <button type="button" onClick={() => setLang(lang === "en" ? "ar" : "en")} className="btn btn-outline w-full justify-start">
-                  <Languages className="h-4 w-4" />
+                  <Languages className="h-4 w-4" aria-hidden="true" />
                   {s.otherLang}
                 </button>
                 <button type="button" onClick={() => setDark(!dark)} className="btn btn-outline w-full justify-start">
-                  {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                  {dark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
                   {s.toggleTheme}
                 </button>
                 {user && (
                   <button type="button" onClick={() => void logout()} className="btn btn-outline w-full justify-start">
-                    <LogOut className="h-4 w-4" />
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
                     {s.login.signOut}
                   </button>
                 )}
@@ -200,13 +202,13 @@ function Shell() {
       </main>
 
       {/* Phone navigation: the same items as the top row */}
-      <nav className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <nav aria-label={s.navLabelMobile} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
         {TABS.map((t) => {
           const Icon = TAB_ICONS[t];
           return (
             <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => openTab(t)}
-              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-[10px] font-bold ${tab === t ? "text-crimson" : "text-muted"}`}>
-              <Icon className="h-5 w-5" />
+              className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-bold ${tab === t ? "text-crimson" : "text-muted"}`}>
+              <Icon className="h-5 w-5" aria-hidden="true" />
               <span className="max-w-full truncate">{short(t)}</span>
               {t === "chem" && openCount > 0 && (
                 <span className="num absolute end-1 top-1 rounded-full bg-crimson px-1.5 text-[10px] text-white">{openCount}</span>

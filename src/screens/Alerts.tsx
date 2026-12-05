@@ -109,7 +109,7 @@ function TeamAttention() {
       {rows.map((r) => (
         <button key={r.key} type="button" onClick={() => go(r.screen)} className="flex w-full items-center gap-3 rounded-xl bg-page p-3 text-start">
           <Pill tone={r.tone}>{s.nav[r.screen]}</Pill>
-          <span className="min-w-0 flex-1 truncate text-sm font-bold">{r.text}</span>
+          <span className="min-w-0 flex-1 line-clamp-2 text-sm font-bold">{r.text}</span>
         </button>
       ))}
     </section>

@@ -4,6 +4,7 @@ import { NumberSetting, PageHeader, Segmented } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
 import { freshData } from "../data/repository";
 import { MAX_TANK_L, round } from "../domain/calc";
+import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 import { ChecklistTemplates } from "./ChecklistTemplates";
 import { Users } from "./Users";
@@ -13,17 +14,18 @@ type Tab = "chemicals" | "programs" | "checklists" | "users";
 export function Setup() {
   const { dispatch, s, synced } = useStore();
   const [tab, setTab] = useState<Tab>("chemicals");
+  const { confirm } = useConfirm();
 
-  const reset = () => {
-    if (window.confirm(s.setup.resetConfirm)) dispatch({ type: "replace", data: freshData() });
+  const reset = async () => {
+    if (await confirm(s.setup.resetConfirm)) dispatch({ type: "replace", data: freshData() });
   };
 
   return (
     <div className="space-y-5">
       <PageHeader title={s.setup.title} subtitle={s.setup.subtitle}>
         {!synced && (
-          <button type="button" onClick={reset} className="btn btn-outline">
-            <RotateCcw className="h-4 w-4" />
+          <button type="button" onClick={() => void reset()} className="btn btn-outline">
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             {s.setup.reset}
           </button>
         )}
@@ -49,7 +51,7 @@ function Chemicals() {
   const { data, dispatch, s, name } = useStore();
   return (
     <div className="card overflow-x-auto p-5">
-      <table className="stack w-full border-collapse sm:min-w-[640px]">
+      <table className="stack w-full border-collapse lg:min-w-[640px]">
         <thead>
           <tr>
             {[s.setup.chemical, s.setup.stage, s.setup.capacity, s.setup.leadTime, s.setup.safety, s.setup.dose].map((h) => (
@@ -107,7 +109,7 @@ function Programs() {
                 <button key={p.id} type="button" aria-pressed={active}
                   onClick={() => dispatch({ type: "toggleProgram", chemId: c.id, programId: p.id })}
                   className={`btn ${active ? "btn-primary" : "btn-outline text-muted"}`}>
-                  {active ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  {active ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
                   {name(p)}
                 </button>
               );

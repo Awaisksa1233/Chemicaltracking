@@ -28,7 +28,7 @@ export function Login() {
             </div>
           </div>
           <button type="button" onClick={() => setLang(lang === "en" ? "ar" : "en")} className="btn btn-outline">
-            <Languages className="h-4 w-4" />
+            <Languages className="h-4 w-4" aria-hidden="true" />
             {s.otherLang}
           </button>
         </div>

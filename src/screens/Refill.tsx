@@ -66,7 +66,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         </div>
         <div>
           <label className="label" htmlFor="rf-litres">{s.refill.litres}</label>
-          <input id="rf-litres" type="number" inputMode="decimal" step="any" value={litres} onChange={(e) => setLitres(e.target.value)} className="field num text-2xl font-black" />
+          <input id="rf-litres" type="number" inputMode="decimal" step="any" min="0" value={litres} onChange={(e) => setLitres(e.target.value)} className="field num text-2xl font-black" />
           <div className="mt-2 flex items-center justify-between gap-2 text-sm font-bold text-muted">
             <span>{s.refill.room}: <span className="num">{room} L</span></span>
             <button type="button" onClick={() => setLitres(String(room))} className="btn btn-outline">{s.refill.fill}</button>
@@ -106,13 +106,13 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
           </div>
           <div>
             <label className="label" htmlFor="rf-by">{s.refill.by}</label>
-            <input id="rf-by" value={by} readOnly={!!user} onChange={(e) => setBy(e.target.value)} className="field" />
+            <input id="rf-by" value={by} readOnly={!!user} onChange={(e) => setBy(e.target.value)} className="field read-only:cursor-default read-only:border-dashed read-only:opacity-75" />
           </div>
         </div>
         <PhotoField value={photo} onChange={setPhoto} onBusyChange={setUploading} />
         {error && <div role="alert" className="rounded-xl bg-critbg p-3 text-sm font-bold text-crit">{error}</div>}
         <button type="submit" disabled={uploading} className="btn btn-primary btn-big">
-          <Droplet className="h-6 w-6" />
+          <Droplet className="h-6 w-6" aria-hidden="true" />
           {s.refill.confirm}
         </button>
       </form>
@@ -121,7 +121,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         <div className="card space-y-4 border-2 border-ok p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xl font-black text-ok">
-              <CheckCircle2 className="h-6 w-6" />
+              <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
               {s.refill.summary}
             </div>
             <KBadge k={stats.k} />

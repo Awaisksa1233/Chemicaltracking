@@ -26,9 +26,9 @@ export function Dashboard() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title={s.dashboard.title} subtitle={s.dashboard.subtitle}>
+      <PageHeader as="h2" title={s.dashboard.title} subtitle={s.dashboard.subtitle}>
         <button type="button" aria-expanded={showFormula} onClick={() => setShowFormula(!showFormula)} className="btn btn-outline">
-          <Info className="h-4 w-4" />
+          <Info className="h-4 w-4" aria-hidden="true" />
           {s.dashboard.formulaToggle}
         </button>
       </PageHeader>
@@ -38,7 +38,7 @@ export function Dashboard() {
       <div className="grid gap-5 lg:grid-cols-3">
         <section className="card min-w-0 overflow-x-auto p-5 lg:col-span-2">
           <h2 className="mb-3 text-lg font-extrabold">{s.dashboard.urgency}</h2>
-          <table className="stack w-full border-collapse sm:min-w-[500px]">
+          <table className="stack w-full border-collapse lg:min-w-[500px]">
             <thead>
               <tr>
                 {[s.dashboard.tank, s.dashboard.level, s.dashboard.daysLeft, s.dashboard.reorderBy, s.dashboard.status].map((h) => (
@@ -48,9 +48,9 @@ export function Dashboard() {
             </thead>
             <tbody>
               {sorted.map(({ tank, m }) => (
-                <tr key={tank.id} onClick={() => go("detail", tank.id)} className="cursor-pointer border-t border-line hover:bg-page">
+                <tr key={tank.id} className="border-t border-line hover:bg-page">
                   <td data-label={s.dashboard.tank} className="td font-bold">
-                    <button type="button" className="text-start underline-offset-2 hover:underline">{name(m.chem)}</button>
+                    <button type="button" onClick={() => go("detail", tank.id)} aria-label={`${s.dashboard.tank}: ${name(m.chem)}`} className="text-start underline-offset-2 hover:underline">{name(m.chem)}</button>
                   </td>
                   <td data-label={s.dashboard.level} className="td num font-bold">{m.pct}% ({tank.currentLitres} L)</td>
                   <td data-label={s.dashboard.daysLeft} className="td num font-black">{m.daysLeft ?? "—"}</td>
@@ -97,7 +97,7 @@ export function Dashboard() {
             options={(Object.keys(PERIODS) as Period[]).map((p) => ({ value: p, label: s.dashboard[p] }))}
           />
         </div>
-        <table className="stack w-full border-collapse sm:min-w-[750px]">
+        <table className="stack w-full border-collapse lg:min-w-[750px]">
           <thead>
             <tr>
               <th className="th">{s.dashboard.program}</th>

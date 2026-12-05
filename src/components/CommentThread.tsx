@@ -4,12 +4,14 @@ import { api } from "../data/repository";
 import { send } from "../data/ops";
 import { siteTime, type Comment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
+import { useConfirm } from "./Dialog";
 
 export function CommentThread({ entityType, entityId, onChange }: { entityType: EntityType; entityId: number; onChange?: () => void }) {
   const { s, user, role, toast } = useStore();
   const [list, setList] = useState<Comment[]>([]);
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
+  const { confirm } = useConfirm();
 
   const load = useCallback(async () => {
     const r = await api<{ comments: Comment[] }>(`/api/ops/comments?type=${entityType}&id=${entityId}`);
@@ -29,7 +31,7 @@ export function CommentThread({ entityType, entityId, onChange }: { entityType: 
   };
 
   const remove = async (c: Comment) => {
-    if (!window.confirm(s.ops.comments.removeConfirm)) return;
+    if (!(await confirm(s.ops.comments.removeConfirm))) return;
     const r = await send(`/api/ops/comments/${c.id}`, "DELETE");
     if (!r.ok) return toast(r.error || s.ops.failed);
     await load();
@@ -46,7 +48,7 @@ export function CommentThread({ entityType, entityId, onChange }: { entityType: 
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span><span className="font-bold text-body">{c.by}</span> · <span className="num">{siteTime(c.at)}</span></span>
               {(role === "manager" || c.byId === user?.id) && (
-                <button type="button" aria-label={s.ops.delete} onClick={() => void remove(c)} className="p-1"><Trash2 className="h-3.5 w-3.5" /></button>
+                <button type="button" aria-label={s.ops.delete} onClick={() => void remove(c)} className="tap -my-2 inline-flex items-center justify-center"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
               )}
             </div>
             <p className="mt-1 whitespace-pre-wrap break-words">{c.body}</p>
@@ -56,7 +58,7 @@ export function CommentThread({ entityType, entityId, onChange }: { entityType: 
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <input value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} placeholder={s.ops.comments.placeholder}
           aria-label={s.ops.comments.title} className="field min-w-0 flex-1 text-sm font-normal" />
-        <button type="submit" disabled={busy || !body.trim()} className="btn btn-primary" aria-label={s.ops.comments.send}><Send className="h-4 w-4 rtl:-scale-x-100" /></button>
+        <button type="submit" disabled={busy || !body.trim()} className="btn btn-primary" aria-label={s.ops.comments.send}><Send className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" /></button>
       </form>
     </div>
   );

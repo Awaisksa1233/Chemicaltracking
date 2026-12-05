@@ -26,7 +26,7 @@ export function StatusBadge({ status }: { status: TankStatus }) {
   )[status];
   return (
     <Pill tone={tone}>
-      <Icon className="h-3.5 w-3.5" />
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {s.status[status]}
     </Pill>
   );
@@ -39,7 +39,7 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   )[severity];
   return (
     <Pill tone={tone}>
-      <Icon className="h-3.5 w-3.5" />
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       {s.severity[severity]}
     </Pill>
   );
@@ -53,17 +53,17 @@ export function KBadge({ k }: { k: number | null }) {
   ];
   return (
     <Pill tone={tone}>
-      <Icon className="h-3 w-3" />
+      <Icon className="h-3 w-3" aria-hidden="true" />
       <span className="num" title={s.refill.k}>{k.toFixed(2)}</span>
     </Pill>
   );
 }
 
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+export function PageHeader({ title, subtitle, children, as: Heading = "h1" }: { title: string; subtitle: string; children?: ReactNode; as?: "h1" | "h2" }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-black">{title}</h1>
+        <Heading className="text-2xl font-black">{title}</Heading>
         <p className="text-muted">{subtitle}</p>
       </div>
       {children}
@@ -100,29 +100,36 @@ export function Stat({ label, children, className = "" }: { label: string; child
   );
 }
 
-/** Number input that commits on blur or Enter and reverts anything below `min`. */
+/** Number input that commits on blur or Enter; a value outside min..max is reverted with a visible message. */
 export function NumberSetting({
   value, onCommit, min = 0, max = Infinity, step = 1, label,
 }: { value: number; onCommit: (v: number) => void; min?: number; max?: number; step?: number; label: string }) {
+  const { s } = useStore();
   const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  const [invalid, setInvalid] = useState(false);
+  useEffect(() => { setDraft(String(value)); setInvalid(false); }, [value]);
   const commit = () => {
     const n = Number(draft);
-    if (draft.trim() === "" || !Number.isFinite(n) || n < min || n > max) setDraft(String(value));
-    else if (n !== value) onCommit(n);
+    if (draft.trim() === "" || !Number.isFinite(n) || n < min || n > max) { setDraft(String(value)); setInvalid(true); }
+    else { setInvalid(false); if (n !== value) onCommit(n); }
   };
+  const range = s.setup.outOfRange.replace("{min}", String(min)).replace("{max}", Number.isFinite(max) ? String(max) : "∞");
   return (
-    <input
-      type="number"
-      aria-label={label}
-      min={min}
-      max={Number.isFinite(max) ? max : undefined}
-      step={step}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && commit()}
-      className="field num w-24"
-    />
+    <div>
+      <input
+        type="number"
+        aria-label={label}
+        min={min}
+        max={Number.isFinite(max) ? max : undefined}
+        step={step}
+        value={draft}
+        onChange={(e) => { setDraft(e.target.value); setInvalid(false); }}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && commit()}
+        aria-invalid={invalid || undefined}
+        className="field num w-24"
+      />
+      {invalid && <p role="alert" className="mt-1 text-xs font-bold text-crit">{range}</p>}
+    </div>
   );
 }

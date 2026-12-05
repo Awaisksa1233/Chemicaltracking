@@ -72,7 +72,7 @@ export function CarCount() {
         <PhotoField value={photo} onChange={setPhoto} onBusyChange={setUploading} />
         {error && <div role="alert" className="rounded-xl bg-critbg p-3 text-sm font-bold text-crit">{s.cars.invalid}</div>}
         <button type="submit" disabled={uploading} className="btn btn-primary btn-big">
-          <CheckCircle2 className="h-6 w-6" />
+          <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           {s.cars.save}
         </button>
       </form>

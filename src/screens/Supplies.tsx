@@ -4,6 +4,7 @@ import { Loading, OpsGate } from "../components/OpsGate";
 import { PageHeader, Pill } from "../components/ui";
 import { send, useOps } from "../data/ops";
 import { isLow, nextStatus, siteTime, suggestedQty, type Supply, type SupplyMove, type SupplyOrder } from "../domain/ops";
+import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 
 interface SupplyData { supplies: Supply[]; moves: SupplyMove[]; low: number }
@@ -27,7 +28,7 @@ function Inner() {
       <PageHeader title={s.ops.supplies.title} subtitle={s.ops.supplies.subtitle}>
         {role === "manager" && (
           <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="btn btn-primary">
-            <Plus className="h-4 w-4" />{s.ops.supplies.newItem}
+            <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.newItem}
           </button>
         )}
       </PageHeader>
@@ -43,7 +44,7 @@ function Inner() {
       </div>
       <Orders orders={ord.data.orders} onReload={reload} />
       <section className="card space-y-2 p-4 sm:p-5">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><History className="h-4 w-4" />{s.ops.supplies.moves}</h2>
+        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><History className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.moves}</h2>
         {!stock.data.moves.length && <p className="text-sm text-muted">{s.ops.supplies.noMoves}</p>}
         {stock.data.moves.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-sm">
@@ -138,9 +139,9 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
             <input id={`am-${x.id}`} type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className="field num w-28" />
           </div>
           <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder={s.ops.supplies.reason} aria-label={s.ops.supplies.reason} className="field min-w-0 flex-1 text-sm font-normal" />
-          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(-1)} className="btn btn-outline"><Minus className="h-4 w-4" />{s.ops.supplies.use}</button>
-          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(1)} className="btn btn-outline"><Plus className="h-4 w-4" />{s.ops.supplies.addStock}</button>
-          <button type="button" onClick={() => setOrder(order === undefined ? String(suggestedQty(x) || x.minQty || 1) : undefined)} className="btn btn-outline"><PackagePlus className="h-4 w-4" />{s.ops.supplies.requestOrder}</button>
+          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(-1)} className="btn btn-outline"><Minus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.use}</button>
+          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(1)} className="btn btn-outline"><Plus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.addStock}</button>
+          <button type="button" onClick={() => setOrder(order === undefined ? String(suggestedQty(x) || x.minQty || 1) : undefined)} className="btn btn-outline"><PackagePlus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.requestOrder}</button>
         </div>
       )}
       {order !== undefined && (
@@ -172,6 +173,7 @@ function MinInput({ id, value, onCommit }: { id: string; value: number; onCommit
 
 function Orders({ orders, onReload }: { orders: SupplyOrder[]; onReload: () => Promise<void> }) {
   const { s, role, user, toast } = useStore();
+  const { confirm } = useConfirm();
   const manager = role === "manager";
   const step = async (o: SupplyOrder) => {
     const r = await send(`/api/ops/supply-orders/${o.id}`, "PATCH", { status: nextStatus(o.status) });
@@ -179,7 +181,7 @@ function Orders({ orders, onReload }: { orders: SupplyOrder[]; onReload: () => P
     await onReload();
   };
   const cancel = async (o: SupplyOrder) => {
-    if (!window.confirm(s.ops.supplies.cancelConfirm)) return;
+    if (!(await confirm(s.ops.supplies.cancelConfirm))) return;
     const r = await send(`/api/ops/supply-orders/${o.id}`, "DELETE");
     if (!r.ok) toast(r.error || s.ops.failed);
     await onReload();
@@ -187,7 +189,7 @@ function Orders({ orders, onReload }: { orders: SupplyOrder[]; onReload: () => P
   const tone = { requested: "info", ordered: "warn", received: "ok" } as const;
   return (
     <section className="card space-y-2 p-4 sm:p-5">
-      <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><Truck className="h-4 w-4" />{s.ops.supplies.orders}</h2>
+      <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted"><Truck className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.orders}</h2>
       {!orders.length && <p className="text-sm text-muted">{s.ops.supplies.noOrders}</p>}
       {orders.map((o) => (
         <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">

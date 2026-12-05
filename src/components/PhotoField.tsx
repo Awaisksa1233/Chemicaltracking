@@ -1,6 +1,7 @@
 import { Camera, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store";
+import { useModal } from "./Dialog";
 
 const MAX_SIDE = 1000;
 
@@ -49,14 +50,11 @@ export function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) 
     };
   }, []);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useModal(box, onClose);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={s.photo.camera} className="fixed inset-0 z-[70] flex flex-col bg-black p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white">
+    <div ref={box} role="dialog" aria-modal="true" aria-label={s.photo.camera} className="fixed inset-0 z-[70] flex flex-col bg-black p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-white">
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
         {error ? (
           <div role="alert" className="max-w-sm rounded-xl bg-red-700 p-4 text-center text-base font-bold text-white">
@@ -71,12 +69,12 @@ export function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) 
       </div>
       <div className="mx-auto flex w-full max-w-md gap-3 pt-3">
         <button type="button" autoFocus onClick={onClose} className="btn flex-1 border border-white/40">
-          <X className="h-5 w-5" />
+          <X className="h-5 w-5" aria-hidden="true" />
           {s.photo.cancel}
         </button>
         {!error && (
           <button type="button" disabled={!ready} onClick={() => onCapture(grab(video.current!))} className="btn btn-primary flex-[2] text-lg">
-            <Camera className="h-6 w-6" />
+            <Camera className="h-6 w-6" aria-hidden="true" />
             {s.photo.capture}
           </button>
         )}
@@ -119,12 +117,12 @@ export function PhotoField({ value, onChange, onBusyChange }: {
       {value && <img src={value} alt={s.photo.alt} className="max-h-60 rounded-xl border border-line" />}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => setOpen(true)} className="btn btn-outline">
-          <Camera className="h-4 w-4" />
+          <Camera className="h-4 w-4" aria-hidden="true" />
           {value ? s.photo.replace : s.photo.add}
         </button>
         {value && (
           <button type="button" onClick={() => onChange(undefined)} className="btn btn-outline">
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
             {s.photo.remove}
           </button>
         )}

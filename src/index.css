@@ -10,11 +10,11 @@
   --rw-border: #e2e5ea;
   --rw-text: #111827;
   --rw-muted: #4b5563;
-  --rw-ok: #15803d;
+  --rw-ok: #166534;
   --rw-ok-bg: #dcfce7;
-  --rw-warn: #b45309;
+  --rw-warn: #92400e;
   --rw-warn-bg: #fef3c7;
-  --rw-crit: #c91e2f;
+  --rw-crit: #991b1b;
   --rw-crit-bg: #fee2e2;
   --rw-info: #1d4ed8;
   --rw-info-bg: #dbeafe;
@@ -87,13 +87,26 @@ html[lang="ar"] body {
   }
 }
 
+/* Visible keyboard focus everywhere; crimson buttons get a contrasting ring. */
+:focus-visible {
+  outline: 3px solid var(--rw-crimson);
+  outline-offset: 2px;
+}
+html.dark :focus-visible,
+.btn-primary:focus-visible {
+  outline-color: var(--rw-text);
+}
+
 /* iOS zooms the page when a focused control is under 16px. */
 @media (max-width: 639px) {
   input.text-sm,
   select.text-sm {
     font-size: 16px;
   }
+}
 
+/* Tables become stacked cards up to tablet width so nothing needs horizontal panning. */
+@media (max-width: 767px) {
   /* Each row becomes a card; each cell is labelled from its data-label. */
   table.stack,
   .stack tbody,

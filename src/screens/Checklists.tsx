@@ -66,8 +66,8 @@ function RunCard({ run, expanded, onToggle, onReload }: { run: Run; expanded: bo
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {run.completedAt && <Pill tone="ok"><Check className="h-3.5 w-3.5" />{s.ops.tasks.status.done}</Pill>}
-          <Chevron className="h-5 w-5 text-muted" />
+          {run.completedAt && <Pill tone="ok"><Check className="h-3.5 w-3.5" aria-hidden="true" />{s.ops.tasks.status.done}</Pill>}
+          <Chevron className="h-5 w-5 text-muted" aria-hidden="true" />
         </div>
       </button>
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-page">
@@ -80,12 +80,12 @@ function RunCard({ run, expanded, onToggle, onReload }: { run: Run; expanded: bo
               <div className="flex items-start gap-3">
                 <button type="button" role="checkbox" aria-checked={item.done} aria-label={item.text} onClick={() => void tick(item.id, !item.done)}
                   className={`btn shrink-0 px-0 ${item.done ? "btn-primary" : "btn-outline"}`}>
-                  {item.done ? <Check className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
+                  {item.done ? <Check className="h-5 w-5" aria-hidden="true" /> : <Circle className="h-5 w-5" aria-hidden="true" />}
                 </button>
                 <div className="min-w-0 flex-1">
                   <div className={`font-bold ${item.done ? "text-muted line-through" : ""}`}>{item.text}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
-                    {item.requiresPhoto && <span className="inline-flex items-center gap-1"><Camera className="h-3.5 w-3.5" />{s.ops.checklists.photoRequired}</span>}
+                    {item.requiresPhoto && <span className="inline-flex items-center gap-1"><Camera className="h-3.5 w-3.5" aria-hidden="true" />{s.ops.checklists.photoRequired}</span>}
                     {item.done && item.doneByName && <span>{item.doneByName} · <span className="num">{item.doneAt && siteTime(item.doneAt, "time")}</span></span>}
                   </div>
                 </div>

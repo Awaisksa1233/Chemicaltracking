@@ -16,7 +16,7 @@ export function ChecklistTemplates() {
     <div className="space-y-4">
       <p className="text-sm text-muted">{s.ops.checklists.hint}</p>
       <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="btn btn-primary">
-        <Plus className="h-4 w-4" />{s.ops.checklists.newTemplate}
+        <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.checklists.newTemplate}
       </button>
       {adding && <TemplateForm onDone={() => { setAdding(false); void reload(); }} />}
       {data.templates.map((t) => <TemplateCard key={t.id} template={t} onReload={reload} />)}
@@ -96,14 +96,14 @@ function TemplateForm({ template, onDone }: { template?: Template; onDone: () =>
               {s.ops.checklists.photoRequired}
             </label>
             <button type="button" aria-label={s.ops.checklists.removeItem} onClick={() => setItems(items.filter((_, i) => i !== n))} className="btn btn-outline px-0">
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </li>
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => setItems([...items, { text: "", requiresPhoto: false }])} className="btn btn-outline">
-          <Plus className="h-4 w-4" />{s.ops.checklists.addItem}
+          <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.checklists.addItem}
         </button>
         <button type="submit" disabled={busy || !valid} className="btn btn-primary">{s.ops.save}</button>
       </div>

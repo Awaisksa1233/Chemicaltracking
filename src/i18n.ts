@@ -23,6 +23,8 @@ const en = {
   chem: "Chem",
   chemShort: "Chem",
   account: "Account menu",
+  navLabel: "Primary navigation", navLabelMobile: "Mobile navigation",
+  dialog: { ok: "OK", cancel: "Cancel", show: "Show password", hide: "Hide password" },
   navShort: {
     home: "Home", tanks: "Tanks", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
@@ -53,7 +55,7 @@ const en = {
   hub: {
     morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening",
     attention: "Needs attention", allClear: "All clear — nothing needs attention right now.",
-    openAlerts: "open tank alerts", missing: "readings still missing today", lowTanks: "tanks low or critical",
+    openAlerts: "Open tank alerts", missing: "Readings still missing today", lowTanks: "Tanks low or critical",
     unconfirmed: "Today's car count is not confirmed", myTasks: "tasks assigned to you", overdue: "overdue",
     modules: "Your workspace",
     desc: {
@@ -140,6 +142,7 @@ const en = {
   },
   setup: {
     title: "Manager Setup",
+    outOfRange: "Enter a value from {min} to {max}.",
     subtitle: "Chemicals, tank capacity, program assignments.",
     tabChemicals: "Chemicals", tabPrograms: "Programs",
     chemical: "Chemical", stage: "Stage", leadTime: "Lead time (days)", safety: "Safety days",
@@ -179,6 +182,8 @@ const ar: Strings = {
   chem: "الكيماويات",
   chemShort: "الكيماويات",
   account: "قائمة الحساب",
+  navLabel: "التنقل الرئيسي", navLabelMobile: "التنقل في الجوال",
+  dialog: { ok: "موافق", cancel: "إلغاء", show: "إظهار كلمة المرور", hide: "إخفاء كلمة المرور" },
   navShort: {
     home: "الرئيسية", tanks: "الخزانات", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
@@ -296,6 +301,7 @@ const ar: Strings = {
   },
   setup: {
     title: "إعدادات المدير",
+    outOfRange: "أدخل قيمة من {min} إلى {max}.",
     subtitle: "المواد الكيميائية، سعة الخزانات، البرامج.",
     tabChemicals: "المواد", tabPrograms: "البرامج",
     chemical: "المادة", stage: "المرحلة", leadTime: "مدة التوريد (أيام)", safety: "أيام الأمان",

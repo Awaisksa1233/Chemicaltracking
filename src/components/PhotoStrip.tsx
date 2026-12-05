@@ -1,9 +1,10 @@
 import { Camera, Image as ImageIcon, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { downscale, uploadPhoto } from "../data/photos";
 import { send } from "../data/ops";
 import { siteTime, type Attachment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
+import { useConfirm, useModal } from "./Dialog";
 import { LiveCamera } from "./PhotoField";
 
 /**
@@ -19,14 +20,7 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
   const [failed, setFailed] = useState(false);
   const [big, setBig] = useState<Attachment>();
   const file = useRef<HTMLInputElement>(null);
-
-  // Escape closes the full-size viewer, like the camera view.
-  useEffect(() => {
-    if (!big) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBig(undefined);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [big]);
+  const { confirm } = useConfirm();
 
   const attach = async (blob: Blob) => {
     setBusy(true);
@@ -57,7 +51,7 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
   };
 
   const remove = async (p: Attachment) => {
-    if (!window.confirm(s.ops.photos.removeConfirm)) return;
+    if (!(await confirm(s.ops.photos.removeConfirm))) return;
     setBig(undefined);
     const r = await send(`/api/ops/attachments/${p.id}`, "DELETE");
     if (r.ok) onChange(); else toast(r.error || s.ops.failed);
@@ -81,10 +75,10 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => setCamera(true)} className="btn btn-outline">
-            <Camera className="h-4 w-4" />{s.ops.photos.add}
+            <Camera className="h-4 w-4" aria-hidden="true" />{s.ops.photos.add}
           </button>
           <button type="button" disabled={busy} onClick={() => file.current?.click()} className="btn btn-outline">
-            <ImageIcon className="h-4 w-4" />{s.ops.photos.gallery}
+            <ImageIcon className="h-4 w-4" aria-hidden="true" />{s.ops.photos.gallery}
           </button>
           <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => void fromFiles(e.target.files)} />
         </div>
@@ -93,22 +87,34 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
       {failed && <p role="alert" className="text-sm font-bold text-crit">{s.ops.photos.failed}</p>}
       {camera && <LiveCamera onClose={() => setCamera(false)} onCapture={(d) => void fromCamera(d)} />}
       {big && (
-        <div role="dialog" aria-modal="true" aria-label={s.ops.photos.title}
-          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/90 p-3">
-          <img src={big.url} alt={big.caption || s.photo.alt} className="max-h-[80vh] max-w-full rounded-xl" />
+        <Lightbox photo={big} onClose={() => setBig(undefined)} label={s.ops.photos.title}>
           <div className="text-sm text-white">{big.by} · <span className="num">{siteTime(big.at)}</span></div>
           <div className="flex gap-2">
             <button type="button" autoFocus onClick={() => setBig(undefined)} className="btn border border-white/40 text-white">
-              <X className="h-4 w-4" />{s.ops.photos.close}
+              <X className="h-4 w-4" aria-hidden="true" />{s.ops.photos.close}
             </button>
             {mayRemove(big) && (
               <button type="button" onClick={() => void remove(big)} className="btn bg-red-700 text-white">
-                <Trash2 className="h-4 w-4" />{s.ops.photos.remove}
+                <Trash2 className="h-4 w-4" aria-hidden="true" />{s.ops.photos.remove}
               </button>
             )}
           </div>
-        </div>
+        </Lightbox>
       )}
+    </div>
+  );
+}
+
+/** Full-size photo viewer; traps focus, closes on Escape and returns focus to the thumbnail. */
+function Lightbox({ photo, onClose, label, children }: { photo: Attachment; onClose: () => void; label: string; children: ReactNode }) {
+  const { s } = useStore();
+  const box = useRef<HTMLDivElement>(null);
+  useModal(box, onClose);
+  return (
+    <div ref={box} role="dialog" aria-modal="true" aria-label={label}
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/90 p-3">
+      <img src={photo.url} alt={photo.caption || s.photo.alt} className="max-h-[80vh] max-w-full rounded-xl" />
+      {children}
     </div>
   );
 }

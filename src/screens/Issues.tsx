@@ -9,6 +9,7 @@ import {
   compareIssues, ISSUE_AREAS, ISSUE_SEVERITIES, siteTime, type Issue, type IssueArea, type IssueSeverity, type IssueStatus,
 } from "../domain/ops";
 import { go } from "../router";
+import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 
 type Filter = "open" | "mine" | "resolved" | "all";
@@ -41,7 +42,7 @@ function Inner() {
     <div className="space-y-5">
       <PageHeader title={s.ops.issues.title} subtitle={s.ops.issues.subtitle}>
         <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="btn btn-primary">
-          <Plus className="h-4 w-4" />{s.ops.issues.report}
+          <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.issues.report}
         </button>
       </PageHeader>
       {adding && <Report onDone={(id) => { setAdding(false); setOpen(id); void reload(); }} />}
@@ -109,6 +110,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
   issue: Issue; people: Person[]; expanded: boolean; onToggle: () => void; onReload: () => Promise<void>;
 }) {
   const { s, user, role, toast } = useStore();
+  const { confirm } = useConfirm();
   const [note, setNote] = useState("");
   const [making, setMaking] = useState(false);
   const Chevron = expanded ? ChevronUp : ChevronDown;
@@ -121,7 +123,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
   };
   const move = (status: IssueStatus) => patch(status === "resolved" ? { status, resolutionNote: note } : { status });
   const remove = async () => {
-    if (!window.confirm(s.ops.issues.deleteConfirm)) return;
+    if (!(await confirm(s.ops.issues.deleteConfirm))) return;
     const r = await send(`/api/ops/issues/${i.id}`, "DELETE");
     if (!r.ok) return toast(r.error || s.ops.failed);
     toast(s.ops.issues.deleted);
@@ -149,8 +151,8 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
             <span className="text-xs font-bold text-muted">{s.ops.issues.area_[i.area]}</span>
             <span className="num text-xs text-muted">{siteTime(i.createdAt, "date")}</span>
             {i.assignedToName && <span className="text-xs font-bold text-muted">→ {i.assignedToName}</span>}
-            {i.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" /><span className="num">{i.photos.length}</span></span>}
-            {i.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" /><span className="num">{i.commentCount}</span></span>}
+            {i.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{i.photos.length}</span></span>}
+            {i.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{i.commentCount}</span></span>}
           </div>
         </div>
         <Chevron className="mt-1 h-5 w-5 shrink-0 text-muted" />
@@ -174,7 +176,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
                 </select>
               </div>
             )}
-            <button type="button" disabled={making} onClick={() => void makeTask()} className="btn btn-outline"><ListPlus className="h-4 w-4" />{s.ops.issues.makeTask}</button>
+            <button type="button" disabled={making} onClick={() => void makeTask()} className="btn btn-outline"><ListPlus className="h-4 w-4" aria-hidden="true" />{s.ops.issues.makeTask}</button>
           </div>
 
           {i.status !== "resolved" && i.status === "open" && i.assignedToId === user?.id && (
@@ -191,7 +193,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
           <PhotoStrip photos={i.photos} entityType="issue" entityId={i.id} onChange={() => void onReload()} />
           <CommentThread entityType="issue" entityId={i.id} onChange={() => void onReload()} />
           {manager && (
-            <button type="button" onClick={() => void remove()} className="btn btn-outline text-crit"><Trash2 className="h-4 w-4" />{s.ops.delete}</button>
+            <button type="button" onClick={() => void remove()} className="btn btn-outline text-crit"><Trash2 className="h-4 w-4" aria-hidden="true" />{s.ops.delete}</button>
           )}
         </div>
       )}
