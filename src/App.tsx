@@ -82,7 +82,6 @@ function Shell() {
     if (route.screen !== screen) go(screen);
   }, [route.screen, screen]);
 
-  const label = (t: Tab) => (t === "chem" ? s.chem : s.nav[t]);
   const short = (t: Tab) => (t === "chem" ? s.chemShort : s.navShort[t]);
   const openTab = (t: Tab) => go(t === "chem" ? CHEM[role][0] : t);
 
@@ -90,30 +89,36 @@ function Shell() {
   const initials = who.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "RW";
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen sm:ps-20">
+      {/* Sidebar (tablet and desktop) */}
+      <aside className="fixed inset-y-0 start-0 z-50 hidden w-20 flex-col items-center gap-1 overflow-y-auto border-e border-line bg-surface py-3 sm:flex">
+        <div className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white">RW</div>
+        <nav className="flex w-full flex-col gap-1 px-1.5">
+          {TABS.map((t) => {
+            const Icon = TAB_ICONS[t];
+            return (
+              <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => openTab(t)}
+                className={`relative flex flex-col items-center gap-1 rounded-xl px-1 py-2.5 text-[11px] font-bold ${tab === t ? "bg-crimson text-white" : "text-muted hover:bg-page"}`}>
+                <Icon className="h-5 w-5" />
+                <span className="max-w-full truncate">{short(t)}</span>
+                {t === "chem" && openCount > 0 && (
+                  <span className="num absolute end-1 top-1 rounded-full bg-crimson px-1.5 text-[10px] text-white ring-2 ring-surface">{openCount}</span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
       <header className="sticky top-0 z-40 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white">RW</div>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white sm:hidden">RW</div>
             <div className="min-w-0">
               <div className="truncate font-extrabold sm:text-lg">{s.brand}</div>
               <div className="truncate text-xs text-muted">{s.siteName}</div>
             </div>
           </div>
-
-          <nav className="order-last hidden w-full gap-1.5 overflow-x-auto [scrollbar-width:none] sm:flex lg:order-none lg:w-auto lg:flex-1 lg:justify-center">
-            {TABS.map((t) => {
-              const Icon = TAB_ICONS[t];
-              return (
-                <button key={t} type="button" aria-current={tab === t ? "page" : undefined} onClick={() => openTab(t)}
-                  className={`btn shrink-0 ${tab === t ? "btn-primary" : "text-muted"}`}>
-                  <Icon className="h-4 w-4" />
-                  {label(t)}
-                  {t === "chem" && openCount > 0 && <span className="num">({openCount})</span>}
-                </button>
-              );
-            })}
-          </nav>
 
           <div ref={menuRef} className="relative shrink-0">
             <button type="button" aria-label={s.account} aria-expanded={menu} onClick={() => setMenu(!menu)}
