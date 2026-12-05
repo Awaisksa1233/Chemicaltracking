@@ -9,17 +9,17 @@ type Ctx = { request: Request; env: Env; params: { id: string } };
 
 async function list(db: D1Like, only?: number): Promise<SupplyOrder[]> {
   const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const sql = `SELECT o.id, o.supply_id, s.name, s.unit, o.qty, o.status, u.name AS by_name, o.created_at, o.updated_at
+  const sql = `SELECT o.id, o.supply_id, s.name, s.unit, o.qty, o.status, o.requested_by, u.name AS by_name, o.created_at, o.updated_at
     FROM supply_orders o JOIN supplies s ON s.id = o.supply_id LEFT JOIN users u ON u.id = o.requested_by`;
   const rows = only === undefined
     ? await db.prepare(`${sql} WHERE o.status != 'received' OR o.updated_at >= ? ORDER BY o.id DESC`).bind(cutoff).all<Row>()
     : await db.prepare(`${sql} WHERE o.id = ?`).bind(only).all<Row>();
   return rows.results.map((r) => ({
     id: r.id, supplyId: r.supply_id, supplyName: r.name, unit: r.unit, qty: r.qty, status: r.status,
-    requestedByName: r.by_name, createdAt: r.created_at, updatedAt: r.updated_at,
+    requestedById: r.requested_by, requestedByName: r.by_name, createdAt: r.created_at, updatedAt: r.updated_at,
   }));
 }
-interface Row { id: number; supply_id: number; name: string; unit: string; qty: number; status: OrderStatus; by_name: string | null; created_at: string; updated_at: string }
+interface Row { id: number; supply_id: number; name: string; unit: string; qty: number; status: OrderStatus; requested_by: number | null; by_name: string | null; created_at: string; updated_at: string }
 
 export const onRequestGet = async ({ request, env }: Ctx): Promise<Response> => {
   const auth = await requireUser(request, env);

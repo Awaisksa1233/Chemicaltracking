@@ -1,5 +1,20 @@
 /** Types and rules for the team-operations modules. Shared by the server and the screens; no UI here. */
 
+/** The site's timezone. "Today" and every time shown on screen are in this zone, not UTC. */
+export const SITE_TZONE = "Asia/Riyadh";
+
+/** YYYY-MM-DD in the site's timezone. */
+export const siteDate = (at: Date = new Date()): string =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: SITE_TZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+
+/** A stored UTC ISO time as "YYYY-MM-DD HH:mm" (or just the date / just the time) in the site's timezone. */
+export function siteTime(iso: string, part: "both" | "date" | "time" = "both"): string {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: SITE_TZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+  return part === "date" ? siteDate(at) : part === "time" ? time : `${siteDate(at)} ${time}`;
+}
+
 export type EntityType = "task" | "issue" | "run_item";
 
 export interface Attachment {
@@ -144,7 +159,7 @@ export const ORDER_FLOW: OrderStatus[] = ["requested", "ordered", "received"];
 export interface Supply { id: number; name: string; unit: string; qty: number; minQty: number; active: boolean; onOrder: number }
 export interface SupplyOrder {
   id: number; supplyId: number; supplyName: string; unit: string; qty: number; status: OrderStatus;
-  requestedByName: string | null; createdAt: string; updatedAt: string;
+  requestedById: number | null; requestedByName: string | null; createdAt: string; updatedAt: string;
 }
 export interface SupplyMove { id: number; supplyName: string; unit: string; delta: number; reason: string; byName: string | null; at: string }
 

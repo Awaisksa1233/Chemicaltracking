@@ -4,7 +4,8 @@
  * live in one place (src/domain).
  */
 import { createMockData } from "../../src/data/mock";
-import { reducer, type Action } from "../../src/domain/reducer";
+import { siteDate } from "../../src/domain/ops";
+import { reducer, rollDay, type Action } from "../../src/domain/reducer";
 import type { Data } from "../../src/types";
 import type { User } from "./auth";
 import type { D1Like } from "./db";
@@ -31,14 +32,15 @@ export function isAction(value: unknown): value is Action {
 export async function readSnapshot(db: D1Like): Promise<Snapshot> {
   const row = await db.prepare("SELECT version, json FROM site_data WHERE id = ?").bind(1)
     .first<{ version: number; json: string }>();
-  if (row) return { version: row.version, data: JSON.parse(row.json) as Data };
+  // The stored copy keeps the date it was last saved on; move it to the site's today. The next saved action persists it.
+  if (row) return { version: row.version, data: rollDay(JSON.parse(row.json) as Data, siteDate()) };
   // First request ever: seed with the demo data. INSERT OR IGNORE keeps this safe if two race.
   const data = createMockData();
   await db.prepare("INSERT OR IGNORE INTO site_data (id, version, json, updated_at) VALUES (1, 1, ?, ?)")
     .bind(JSON.stringify(data), new Date().toISOString()).run();
   const again = await db.prepare("SELECT version, json FROM site_data WHERE id = ?").bind(1)
     .first<{ version: number; json: string }>();
-  return { version: again!.version, data: JSON.parse(again!.json) as Data };
+  return { version: again!.version, data: rollDay(JSON.parse(again!.json) as Data, siteDate()) };
 }
 
 /** Applies one action and saves it. Retries if someone else saved in between. */

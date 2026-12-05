@@ -6,7 +6,7 @@ import { PhotoStrip } from "../components/PhotoStrip";
 import { PageHeader, Pill, Segmented } from "../components/ui";
 import { send, useOps, usePeople, type Person } from "../data/ops";
 import {
-  compareIssues, ISSUE_AREAS, ISSUE_SEVERITIES, type Issue, type IssueArea, type IssueSeverity, type IssueStatus,
+  compareIssues, ISSUE_AREAS, ISSUE_SEVERITIES, siteTime, type Issue, type IssueArea, type IssueSeverity, type IssueStatus,
 } from "../domain/ops";
 import { go } from "../router";
 import { useStore } from "../store";
@@ -110,6 +110,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
 }) {
   const { s, user, role, toast } = useStore();
   const [note, setNote] = useState("");
+  const [making, setMaking] = useState(false);
   const Chevron = expanded ? ChevronUp : ChevronDown;
   const manager = role === "manager";
 
@@ -127,8 +128,11 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
     await onReload();
   };
   const makeTask = async () => {
+    if (making) return;
+    setMaking(true);
     const prio = { high: "high", medium: "normal", low: "low" } as const;
     const r = await send("/api/ops/tasks", "POST", { title: s.ops.issues.fix.replace("{t}", i.title), notes: i.description, priority: prio[i.severity], sourceIssueId: i.id });
+    setMaking(false);
     if (!r.ok) return toast(r.error || s.ops.failed);
     toast(s.ops.issues.taskMade);
     go("tasks");
@@ -143,7 +147,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
             <Pill tone={TONE[i.severity]}>{s.ops.issues.sev[i.severity]}</Pill>
             <Pill tone={i.status === "resolved" ? "ok" : i.status === "in_progress" ? "warn" : "info"}>{s.ops.issues.status[i.status]}</Pill>
             <span className="text-xs font-bold text-muted">{s.ops.issues.area_[i.area]}</span>
-            <span className="num text-xs text-muted">{i.createdAt.slice(0, 10)}</span>
+            <span className="num text-xs text-muted">{siteTime(i.createdAt, "date")}</span>
             {i.assignedToName && <span className="text-xs font-bold text-muted">→ {i.assignedToName}</span>}
             {i.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" /><span className="num">{i.photos.length}</span></span>}
             {i.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" /><span className="num">{i.commentCount}</span></span>}
@@ -170,7 +174,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
                 </select>
               </div>
             )}
-            <button type="button" onClick={() => void makeTask()} className="btn btn-outline"><ListPlus className="h-4 w-4" />{s.ops.issues.makeTask}</button>
+            <button type="button" disabled={making} onClick={() => void makeTask()} className="btn btn-outline"><ListPlus className="h-4 w-4" />{s.ops.issues.makeTask}</button>
           </div>
 
           {i.status !== "resolved" && i.status === "open" && i.assignedToId === user?.id && (

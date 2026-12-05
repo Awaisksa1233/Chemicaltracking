@@ -2,7 +2,7 @@ import { Send, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../data/repository";
 import { send } from "../data/ops";
-import type { Comment, EntityType } from "../domain/ops";
+import { siteTime, type Comment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
 
 export function CommentThread({ entityType, entityId, onChange }: { entityType: EntityType; entityId: number; onChange?: () => void }) {
@@ -44,7 +44,7 @@ export function CommentThread({ entityType, entityId, onChange }: { entityType: 
         {list.map((c) => (
           <li key={c.id} className="rounded-xl bg-page p-3 text-sm">
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
-              <span><span className="font-bold text-body">{c.by}</span> · <span className="num">{c.at.slice(0, 16).replace("T", " ")}</span></span>
+              <span><span className="font-bold text-body">{c.by}</span> · <span className="num">{siteTime(c.at)}</span></span>
               {(role === "manager" || c.byId === user?.id) && (
                 <button type="button" aria-label={s.ops.delete} onClick={() => void remove(c)} className="p-1"><Trash2 className="h-3.5 w-3.5" /></button>
               )}

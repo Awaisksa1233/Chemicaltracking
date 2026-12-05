@@ -16,11 +16,19 @@ export function CarCount() {
   });
   const [note, setNote] = useState(today.note);
   const [photo, setPhoto] = useState(today.photo);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState(false);
 
-  const count = (raw: string) => Math.max(0, Math.floor(Number(raw) || 0));
+  // Only whole numbers of 0 or more; anything else blocks Save instead of being saved as 0.
+  const isCount = (raw: string) => raw.trim() !== "" && Number.isInteger(Number(raw)) && Number(raw) >= 0;
+  const valid = PROGRAMS.every((p) => isCount(drafts[p.id]));
+  const count = (raw: string) => (isCount(raw) ? Number(raw) : 0);
   const cars: ProgramCounts = { p1: count(drafts.p1), p2: count(drafts.p2), p3: count(drafts.p3) };
 
   const save = () => {
+    if (uploading) return;
+    setError(!valid);
+    if (!valid) return;
     dispatch({ type: "saveCarDay", cars, note: note.trim(), photo });
     toast(s.cars.saved);
     go("home");
@@ -47,6 +55,8 @@ export function CarCount() {
                 type="number"
                 inputMode="numeric"
                 min="0"
+                step="1"
+                aria-invalid={error && !isCount(drafts[p.id])}
                 value={drafts[p.id]}
                 onChange={(e) => setDrafts({ ...drafts, [p.id]: e.target.value })}
                 className="field num w-28 text-center text-xl font-black"
@@ -59,8 +69,9 @@ export function CarCount() {
           <label className="label" htmlFor="cc-note">{s.cars.note}</label>
           <input id="cc-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={s.cars.notePh} className="field text-base font-normal" />
         </div>
-        <PhotoField value={photo} onChange={setPhoto} />
-        <button type="submit" className="btn btn-primary btn-big">
+        <PhotoField value={photo} onChange={setPhoto} onBusyChange={setUploading} />
+        {error && <div role="alert" className="rounded-xl bg-critbg p-3 text-sm font-bold text-crit">{s.cars.invalid}</div>}
+        <button type="submit" disabled={uploading} className="btn btn-primary btn-big">
           <CheckCircle2 className="h-6 w-6" />
           {s.cars.save}
         </button>

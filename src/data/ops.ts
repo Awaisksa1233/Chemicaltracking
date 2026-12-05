@@ -1,6 +1,10 @@
 /** Client side of the team-operations API (/api/ops/*). These screens need the server. */
 import { useCallback, useEffect, useState } from "react";
+import { SESSION_ENDED } from "../store";
 import { api } from "./repository";
+
+/** Session over: the store shows the sign-in screen (no full page reload). */
+const sessionEnded = () => window.dispatchEvent(new Event(SESSION_ENDED));
 
 export type Sent<T> = { ok: true; body: T } | { ok: false; error: string };
 
@@ -9,7 +13,7 @@ export async function send<T = unknown>(path: string, method: "POST" | "PATCH" |
   const r = await api<T>(path, method, method === "DELETE" ? undefined : payload ?? {});
   if (r.kind === "none") return { ok: false, error: "" };
   if (r.ok) return { ok: true, body: r.body };
-  if (r.status === 401) window.location.reload(); // session ended: the sign-in screen takes over
+  if (r.status === 401) sessionEnded();
   return { ok: false, error: r.body.error ?? "" };
 }
 
@@ -21,7 +25,7 @@ export function useOps<T>(path: string) {
   const load = useCallback(async () => {
     const r = await api<T>(path);
     if (r.kind === "reply" && r.ok) { setData(r.body); setError(false); }
-    else if (r.kind === "reply" && r.status === 401) window.location.reload();
+    else if (r.kind === "reply" && r.status === 401) sessionEnded();
     else setError(true);
   }, [path]);
 
