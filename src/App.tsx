@@ -19,6 +19,7 @@ import { Setup } from "./screens/Setup";
 import { Tasks } from "./screens/Tasks";
 import { useStore } from "./store";
 import type { Role } from "./types";
+import { isFull } from "./domain/permissions";
 
 /** The one navigation: five everyday items plus "Chem", which groups the tank screens. */
 type Tab = "home" | "tasks" | "checklists" | "issues" | "supplies" | "chem";
@@ -29,9 +30,12 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
 
 // Screens that live under "Chem", shown as sub-tabs. With a server, the role comes from the signed-in
 // account and the server enforces it (src/domain/permissions.ts); without one, the demo switch picks it.
+const BASE_SCREENS: Screen[] = ["tanks", "readings", "refill", "cars", "detail", "alerts"];
+const FULL_SCREENS: Screen[] = [...BASE_SCREENS, "setup"];
 const CHEM: Record<Role, Screen[]> = {
-  shift: ["tanks", "readings", "refill", "cars", "detail", "alerts"],
-  manager: ["tanks", "readings", "refill", "cars", "detail", "alerts", "setup"],
+  owner: FULL_SCREENS, business_manager: FULL_SCREENS, operations_manager: FULL_SCREENS,
+  supervisor: BASE_SCREENS, team_leader: BASE_SCREENS,
+  crew: ["tanks", "readings", "cars", "detail", "alerts"],
 };
 
 const tabOf = (screen: Screen): Tab =>
@@ -88,7 +92,7 @@ function Shell() {
   const short = (t: Tab) => (t === "chem" ? s.chemShort : s.navShort[t]);
   const openTab = (t: Tab) => go(t === "chem" ? CHEM[role][0] : t);
 
-  const who = user?.name ?? (role === "manager" ? s.manager : s.shiftLead);
+  const who = user?.name ?? s.roles[role];
   const initials = who.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "RW";
 
   return (
@@ -132,14 +136,14 @@ function Shell() {
               <div className="absolute end-0 top-14 z-50 w-64 space-y-2 rounded-2xl border border-line bg-surface p-3 shadow-lg">
                 <div className="px-1">
                   <div className="truncate font-bold">{who}</div>
-                  <div className="text-xs text-muted">{role === "manager" ? s.manager : s.shiftLead} · {date}</div>
+                  <div className="text-xs text-muted">{s.roles[role]} · {date}</div>
                 </div>
                 {!user && (
                   <div className="flex gap-1 rounded-xl border border-line bg-page p-1">
-                    {(["shift", "manager"] as Role[]).map((r) => (
+                    {(["team_leader", "operations_manager"] as Role[]).map((r) => (
                       <button key={r} type="button" aria-pressed={role === r} onClick={() => { setRole(r); go("home"); }}
                         className={`btn flex-1 whitespace-nowrap ${role === r ? "btn-primary" : ""}`}>
-                        {r === "shift" ? s.shiftLead : s.manager}
+                        {s.roles[r]}
                       </button>
                     ))}
                   </div>
@@ -182,7 +186,7 @@ function Shell() {
         {(screen === "home" || screen === "dashboard") && (
           <>
             <Home />
-            {role === "manager" && <div className="mt-8"><Dashboard /></div>}
+            {isFull(role) && <div className="mt-8"><Dashboard /></div>}
           </>
         )}
         {screen === "tanks" && <Tanks />}

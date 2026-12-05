@@ -53,8 +53,38 @@ const METHOD: Record<string, keyof Module> = {
   GET: "onRequestGet", POST: "onRequestPost", PATCH: "onRequestPatch", DELETE: "onRequestDelete",
 };
 
+const SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "strict-transport-security": "max-age=31536000",
+  "permissions-policy": "camera=(self), microphone=(), geolocation=()",
+};
+
+function secured(res: Response): Response {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
+/** A state-changing request must come from this app's own origin. */
+function crossOrigin(request: Request): boolean {
+  if (request.method === "GET" || request.method === "HEAD") return false;
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "none") return true;
+  const origin = request.headers.get("origin");
+  return origin !== null && origin !== new URL(request.url).origin;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    return secured(await route(request, env));
+  },
+};
+
+async function route(request: Request, env: Env): Promise<Response> {
+  {
+    if (crossOrigin(request)) return Response.json({ error: "Cross-site request refused" }, { status: 403 });
     const path = new URL(request.url).pathname;
     for (const [pattern, mod] of ROUTES) {
       const match = pattern.exec(path);
@@ -64,5 +94,5 @@ export default {
       return handler({ request, env, params: { id: match[1] ?? "" } });
     }
     return Response.json({ error: "Not found" }, { status: 404 });
-  },
-};
+  }
+}

@@ -5,6 +5,7 @@ import { send } from "../data/ops";
 import { siteTime, type Comment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
 import { useConfirm } from "./Dialog";
+import { canOps } from "../domain/permissions";
 
 export function CommentThread({ entityType, entityId, onChange }: { entityType: EntityType; entityId: number; onChange?: () => void }) {
   const { s, user, role, toast } = useStore();
@@ -47,7 +48,7 @@ export function CommentThread({ entityType, entityId, onChange }: { entityType: 
           <li key={c.id} className="rounded-xl bg-page p-3 text-sm">
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span><span className="font-bold text-body">{c.by}</span> · <span className="num">{siteTime(c.at)}</span></span>
-              {(role === "manager" || c.byId === user?.id) && (
+              {(canOps(role, "anyEdit") || c.byId === user?.id) && (
                 <button type="button" aria-label={s.ops.delete} onClick={() => void remove(c)} className="tap -my-2 inline-flex items-center justify-center"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
               )}
             </div>

@@ -3,12 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type Account } from "../data/repository";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
+import { assignableRoles, canManageRole } from "../domain/permissions";
 import type { Role } from "../types";
 
 export function Users() {
   const { s, user: me, toast } = useStore();
   const [users, setUsers] = useState<Account[]>([]);
-  const [form, setForm] = useState({ username: "", name: "", role: "shift" as Role, password: "" });
+  const [form, setForm] = useState({ username: "", name: "", role: "team_leader" as Role, password: "" });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const { confirm, askPassword } = useConfirm();
@@ -32,7 +33,7 @@ export function Users() {
     setSaving(true);
     const ok = await run("/api/users", "POST", form, s.users.added.replace("{name}", form.name));
     setSaving(false);
-    if (ok) setForm({ username: "", name: "", role: "shift", password: "" });
+    if (ok) setForm({ username: "", name: "", role: "team_leader", password: "" });
   };
   const resetPassword = async (u: Account) => {
     const password = await askPassword(`${s.users.resetPassword} — ${u.name}`, s.users.passwordHint);
@@ -61,8 +62,7 @@ export function Users() {
         <div>
           <label className="label" htmlFor="us-role">{s.users.role}</label>
           <select id="us-role" value={form.role} onChange={set("role")} className="field">
-            <option value="shift">{s.shiftLead}</option>
-            <option value="manager">{s.manager}</option>
+            {assignableRoles(me?.role ?? "crew").map((r) => <option key={r} value={r}>{s.roles[r]}</option>)}
           </select>
         </div>
         <div>
@@ -84,13 +84,13 @@ export function Users() {
               <tr key={u.id} className="border-t border-line">
                 <td data-label={s.users.name} className="td font-bold">{u.name} {u.id === me?.id && <span className="text-muted">{s.users.you}</span>}</td>
                 <td data-label={s.users.username} className="td num">{u.username}</td>
-                <td data-label={s.users.role} className="td">{u.role === "manager" ? s.manager : s.shiftLead}</td>
+                <td data-label={s.users.role} className="td">{s.roles[u.role]}</td>
                 <td className="td">
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => void resetPassword(u)} className="btn btn-outline" aria-label={`${s.users.resetPassword}: ${u.name}`}>
+                    {(u.id === me?.id || canManageRole(me?.role ?? "crew", u.role)) && <button type="button" onClick={() => void resetPassword(u)} className="btn btn-outline" aria-label={`${s.users.resetPassword}: ${u.name}`}>
                       <KeyRound className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                    {u.id !== me?.id && (
+                    </button>}
+                    {u.id !== me?.id && canManageRole(me?.role ?? "crew", u.role) && (
                       <button type="button" onClick={() => void remove(u)} className="btn btn-outline" aria-label={`${s.users.remove}: ${u.name}`}>
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>

@@ -1,5 +1,5 @@
 export type Lang = "en" | "ar";
-export type Role = "shift" | "manager";
+export type Role = "owner" | "business_manager" | "operations_manager" | "supervisor" | "team_leader" | "crew";
 export type Shift = "opening" | "closing";
 export type ProgramId = "p1" | "p2" | "p3";
 export type StageId = "pre-soak" | "foam" | "wash" | "wax" | "drying" | "protection";

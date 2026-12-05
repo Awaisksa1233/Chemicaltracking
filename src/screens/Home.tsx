@@ -20,7 +20,7 @@ export function Home() {
   const { data, s, user, role, synced } = useStore();
   const hour = new Date().getHours();
   const hello = hour < 12 ? s.hub.morning : hour < 18 ? s.hub.afternoon : s.hub.evening;
-  const first = user ? user.name.split(/\s+/)[0] : role === "manager" ? s.manager : s.shiftLead;
+  const first = user ? user.name.split(/\s+/)[0] : s.roles[role];
 
   const today = data.carDays.find((d) => d.date === data.today);
   const openAlerts = data.alerts.filter((a) => a.status === "open").length;

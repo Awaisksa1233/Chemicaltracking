@@ -37,7 +37,7 @@ const userExists = async (db: D1Like, id: number) => !!(await db.prepare("SELECT
 /** Who may a task be assigned to? Managers: anyone. Everyone else: only themselves (or nobody). */
 async function assigneeProblem(db: D1Like, user: User, assigneeId: number | null): Promise<string | null> {
   if (assigneeId === null) return null;
-  if (assigneeId !== user.id && !canOps(user.role, "taskAssignOthers")) return "Only a manager can assign tasks to others";
+  if (assigneeId !== user.id && !canOps(user.role, "taskAssignOthers")) return "Only a supervisor or manager can assign tasks to others";
   return (await userExists(db, assigneeId)) ? null : "No such person";
 }
 
@@ -60,7 +60,7 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
     return fail("Give the task a title (up to 120 characters); check priority and due date", 400);
   }
   // Without an assignee, a manager's task is unassigned; anyone else's is their own.
-  const assigneeId = b.assigneeId === undefined ? (auth.user.role === "manager" ? null : auth.user.id) : b.assigneeId === null ? null : posInt(b.assigneeId);
+  const assigneeId = b.assigneeId === undefined ? (canOps(auth.user.role, "taskAssignOthers") ? null : auth.user.id) : b.assigneeId === null ? null : posInt(b.assigneeId);
   if (b.assigneeId !== undefined && b.assigneeId !== null && assigneeId === null) return fail("No such person", 400);
   const problem = await assigneeProblem(env.DB, auth.user, assigneeId);
   if (problem) return fail(problem, problem.startsWith("Only") ? 403 : 400);
@@ -114,7 +114,7 @@ export const onRequestPatch = async ({ request, env, params }: Ctx): Promise<Res
 };
 
 export const onRequestDelete = async ({ request, env, params }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env, "manager");
+  const auth = await requireUser(request, env, (r) => canOps(r, "taskDelete"));
   if ("response" in auth) return auth.response;
   const id = Number(params.id);
   if (!(await env.DB.prepare("SELECT id FROM tasks WHERE id = ?").bind(id).first())) return fail("Not found", 404);

@@ -6,6 +6,7 @@ import { siteTime, type Attachment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
 import { useConfirm, useModal } from "./Dialog";
 import { LiveCamera } from "./PhotoField";
+import { canOps } from "../domain/permissions";
 
 /**
  * The photos on one record (task, issue, checklist item): thumbnails, add from camera or gallery, remove.
@@ -57,7 +58,7 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
     if (r.ok) onChange(); else toast(r.error || s.ops.failed);
   };
 
-  const mayRemove = (p: Attachment) => !readOnly && (role === "manager" || p.byId === user?.id);
+  const mayRemove = (p: Attachment) => !readOnly && (canOps(role, "anyEdit") || p.byId === user?.id);
 
   return (
     <div className="space-y-2">

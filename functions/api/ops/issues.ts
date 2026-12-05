@@ -100,7 +100,7 @@ export const onRequestPatch = async ({ request, env, params }: Ctx): Promise<Res
 };
 
 export const onRequestDelete = async ({ request, env, params }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env, "manager");
+  const auth = await requireUser(request, env, (r) => canOps(r, "issueDelete"));
   if ("response" in auth) return auth.response;
   const id = Number(params.id);
   if (!(await env.DB.prepare("SELECT id FROM issues WHERE id = ?").bind(id).first())) return fail("Not found", 404);

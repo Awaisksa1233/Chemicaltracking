@@ -27,10 +27,12 @@ describe("photos", () => {
     expect((await getPhoto({ request: new Request(URL_ + "/api/photo/abc"), env, params: { id: "abc" } })).status).toBe(401);
   });
 
-  it("stores a file of any type and size and reads it back with its type", async () => {
+  const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  const png = (size: number) => { const u = new Uint8Array(size).fill(7); u.set(PNG); return u as unknown as BodyInit; };
+
+  it("stores an image and reads it back with the type found from its bytes", async () => {
     const { env, cookie } = await signedIn();
-    const big = new Uint8Array(2_000_000).fill(7);
-    const res = await upload({ request: send(big as unknown as BodyInit, "image/png", cookie), env });
+    const res = await upload({ request: send(png(2_000_000), "text/html", cookie), env });
     expect(res.status).toBe(200);
     const { url } = (await res.json()) as { url: string };
     expect(url).toMatch(/^\/api\/photo\/[0-9a-f-]{36}$/);
@@ -40,9 +42,15 @@ describe("photos", () => {
     expect((await back.arrayBuffer()).byteLength).toBe(2_000_000);
   });
 
-  it("serves files so a non-image cannot run in the app", async () => {
+  it("refuses files that are not images, and images that are too large", async () => {
     const { env, cookie } = await signedIn();
-    const res = await upload({ request: send("<script>alert(1)</script>", "text/html", cookie), env });
+    expect((await upload({ request: send("<script>alert(1)</script>", "image/jpeg", cookie), env })).status).toBe(415);
+    expect((await upload({ request: send(png(9_000_000), "image/png", cookie), env })).status).toBe(413);
+  });
+
+  it("serves files with no sniffing and a sandbox", async () => {
+    const { env, cookie } = await signedIn();
+    const res = await upload({ request: send(png(100), "image/png", cookie), env });
     const id = ((await res.json()) as { url: string }).url.split("/").pop()!;
     const back = await getPhoto({ request: new Request(URL_ + "/api/photo/" + id, { headers: { cookie } }), env, params: { id } });
     expect(back.headers.get("x-content-type-options")).toBe("nosniff");

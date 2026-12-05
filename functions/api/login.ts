@@ -25,11 +25,11 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   if (count?.n === 0 && env.ADMIN_PASSWORD) {
     const { salt, hash } = await hashPassword(env.ADMIN_PASSWORD);
     await env.DB.prepare(
-      "INSERT OR IGNORE INTO users (username, name, role, pass_salt, pass_hash, created_at) VALUES ('admin', 'Admin', 'manager', ?, ?, ?)",
+      "INSERT OR IGNORE INTO users (username, name, role, tier, pass_salt, pass_hash, created_at) VALUES ('admin', 'Admin', 'manager', 'owner', ?, ?, ?)",
     ).bind(salt, hash, new Date().toISOString()).run();
   }
 
-  const row = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(username).first<Row>();
+  const row = await env.DB.prepare("SELECT id, username, name, tier AS role, pass_salt, pass_hash, failed, locked_until FROM users WHERE username = ?").bind(username).first<Row>();
   if (row && row.locked_until > now()) return fail("Too many attempts. Try again in a few minutes.", 429);
 
   let valid = false;

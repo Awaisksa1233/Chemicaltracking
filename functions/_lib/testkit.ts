@@ -16,7 +16,7 @@ export async function team() {
   const manager = await signIn("admin", "admin-pass-1");
   const people: Record<string, { id: number; cookie: string }> = {};
   for (const username of ["khalid", "sara"]) {
-    const res = await addUser({ request: json("/api/users", "POST", { username, name: username, role: "shift", password: "shift-pass-1" }, manager), env });
+    const res = await addUser({ request: json("/api/users", "POST", { username, name: username, role: "team_leader", password: "shift-pass-1" }, manager), env });
     people[username] = { id: ((await res.json()) as { user: { id: number } }).user.id, cookie: await signIn(username, "shift-pass-1") };
   }
   /** Call an endpoint handler as `cookie`; returns status and JSON body. */
