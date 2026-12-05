@@ -4,7 +4,7 @@ export interface D1Like {
     bind(...values: unknown[]): {
       first<T>(): Promise<T | null>;
       all<T>(): Promise<{ results: T[] }>;
-      run(): Promise<{ meta: { changes: number } }>;
+      run(): Promise<{ meta: { changes: number; last_row_id: number } }>;
     };
   };
 }
@@ -13,6 +13,7 @@ export interface D1Like {
 export interface R2Like {
   put(key: string, body: ReadableStream | ArrayBuffer | string | null, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string }; size: number } | null>;
+  delete(key: string): Promise<unknown>;
 }
 
 export interface Env {

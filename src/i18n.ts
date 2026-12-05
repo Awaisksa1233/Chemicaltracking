@@ -1,3 +1,5 @@
+import { opsAr, opsEn } from "./i18n-ops";
+
 // All UI text, EN and AR. `ar` is typed against `en`, so a missing key fails the build.
 // Western digits are used in both languages.
 
@@ -14,12 +16,14 @@ const en = {
   nav: {
     home: "Home", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
     detail: "Tank Detail", dashboard: "Manager Dashboard", setup: "Setup", alerts: "Alerts",
+    tasks: "To-Do", checklists: "Checklists", issues: "Issues", supplies: "Supplies",
   },
   more: "More",
   close: "Close menu",
   navShort: {
     home: "Home", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
+    tasks: "To-Do", checklists: "Lists", issues: "Issues", supplies: "Supplies",
   },
   status: { ok: "OK", low: "Low", critical: "Critical" },
   severity: { high: "High", medium: "Medium", low: "Low" },
@@ -127,6 +131,7 @@ const en = {
     programHint: "Choose which wash programs use each chemical.",
     reset: "Reset Demo Data", resetConfirm: "Discard all changes and reload the demo data?",
   },
+  ops: opsEn,
   alerts: {
     title: "Operational Alerts",
     subtitle: "Stock risks, unexplained losses, unusual usage scores and missed readings.",
@@ -151,12 +156,14 @@ const ar: Strings = {
   nav: {
     home: "الرئيسية", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
     detail: "تفاصيل الخزان", dashboard: "لوحة المدير", setup: "الإعدادات", alerts: "التنبيهات",
+    tasks: "المهام", checklists: "قوائم المراجعة", issues: "الأعطال", supplies: "المستلزمات",
   },
   more: "المزيد",
   close: "إغلاق القائمة",
   navShort: {
     home: "الرئيسية", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
+    tasks: "المهام", checklists: "القوائم", issues: "الأعطال", supplies: "المستلزمات",
   },
   status: { ok: "جيد", low: "منخفض", critical: "حرج" },
   severity: { high: "عالية", medium: "متوسطة", low: "منخفضة" },
@@ -264,6 +271,7 @@ const ar: Strings = {
     programHint: "حدد البرامج التي تستخدم كل مادة كيميائية.",
     reset: "إعادة ضبط البيانات التجريبية", resetConfirm: "هل تريد حذف جميع التغييرات وإعادة تحميل البيانات التجريبية؟",
   },
+  ops: opsAr,
   alerts: {
     title: "التنبيهات التشغيلية",
     subtitle: "مخاطر المخزون، الفقد غير المبرر، مؤشر الاستهلاك غير الطبيعي، والقراءات المفقودة.",

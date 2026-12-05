@@ -3,6 +3,12 @@ import type { Env } from "../../_lib/db";
 import { checkNewUser, createUser, listUsers } from "../../_lib/users";
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
+  // ?basic=1: just names, so anyone signed in can pick a person (for example to assign a task).
+  if (new URL(request.url).searchParams.get("basic")) {
+    const who = await requireUser(request, env);
+    if ("response" in who) return who.response;
+    return ok({ users: (await listUsers(env.DB)).map(({ id, name }) => ({ id, name })) });
+  }
   const auth = await requireUser(request, env, "manager");
   return "response" in auth ? auth.response : ok({ users: await listUsers(env.DB) });
 };

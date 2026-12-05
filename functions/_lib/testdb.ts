@@ -15,7 +15,10 @@ export function testEnv(extra: Partial<Env> = {}): Env {
         return {
           first: async <T>() => ((sqlite.prepare(sql).get(...v) as T | undefined) ?? null),
           all: async <T>() => ({ results: sqlite.prepare(sql).all(...v) as T[] }),
-          run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...v).changes) } }),
+          run: async () => {
+            const r = sqlite.prepare(sql).run(...v);
+            return { meta: { changes: Number(r.changes), last_row_id: Number(r.lastInsertRowid) } };
+          },
         };
       },
     }),
@@ -31,6 +34,7 @@ export function testBucket(): R2Like {
       const bytes = new Uint8Array(await new Response(body ?? "").arrayBuffer());
       files.set(key, { bytes, contentType: options?.httpMetadata?.contentType });
     },
+    delete: async (key) => { files.delete(key); },
     get: async (key) => {
       const file = files.get(key);
       if (!file) return null;

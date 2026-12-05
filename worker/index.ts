@@ -7,6 +7,16 @@ import * as data from "../functions/api/data";
 import * as login from "../functions/api/login";
 import * as logout from "../functions/api/logout";
 import * as me from "../functions/api/me";
+import * as opsAttachments from "../functions/api/ops/attachments";
+import * as opsChecklistItems from "../functions/api/ops/checklist-items";
+import * as opsChecklistTemplates from "../functions/api/ops/checklist-templates";
+import * as opsChecklists from "../functions/api/ops/checklists";
+import * as opsComments from "../functions/api/ops/comments";
+import * as opsIssues from "../functions/api/ops/issues";
+import * as opsSummary from "../functions/api/ops/summary";
+import * as opsSupplies from "../functions/api/ops/supplies";
+import * as opsSupplyOrders from "../functions/api/ops/supply-orders";
+import * as opsTasks from "../functions/api/ops/tasks";
 import * as photoById from "../functions/api/photo/[id]";
 import * as photo from "../functions/api/photo/index";
 import * as userById from "../functions/api/users/[id]";
@@ -25,6 +35,16 @@ const ROUTES: [RegExp, Module][] = [
   [/^\/api\/me$/, me as Module],
   [/^\/api\/photo$/, photo as Module],
   [/^\/api\/photo\/([0-9a-f-]{36})$/, photoById as Module],
+  [/^\/api\/ops\/attachments(?:\/(\d+))?$/, opsAttachments as Module],
+  [/^\/api\/ops\/checklists$/, opsChecklists as Module],
+  [/^\/api\/ops\/checklist-items\/(\d+)$/, opsChecklistItems as Module],
+  [/^\/api\/ops\/checklist-templates(?:\/(\d+))?$/, opsChecklistTemplates as Module],
+  [/^\/api\/ops\/comments(?:\/(\d+))?$/, opsComments as Module],
+  [/^\/api\/ops\/issues(?:\/(\d+))?$/, opsIssues as Module],
+  [/^\/api\/ops\/summary$/, opsSummary as Module],
+  [/^\/api\/ops\/supplies(?:\/(\d+))?$/, opsSupplies as Module],
+  [/^\/api\/ops\/supply-orders(?:\/(\d+))?$/, opsSupplyOrders as Module],
+  [/^\/api\/ops\/tasks(?:\/(\d+))?$/, opsTasks as Module],
   [/^\/api\/users$/, users as Module],
   [/^\/api\/users\/(\d+)$/, userById as Module],
 ];

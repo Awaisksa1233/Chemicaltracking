@@ -1,6 +1,6 @@
 # Rush Wash — Chemical & Tank Operations
 
-React + TypeScript app (EN/AR, light/dark) running on mock data.
+React + TypeScript app (EN/AR, light/dark) for the whole site team: chemical and tank operations, plus to-dos, checklists, issues and supplies. The chemical part runs on demo data until a server is connected; the team modules need the server.
 
 ```
 npm install
@@ -13,7 +13,7 @@ npm run build   # type check and production build into dist/
 
 - `src/data/mock.ts` — generated demo data for one site
 - `src/data/repository.ts` — talks to the API; falls back to localStorage when no server answers
-- `functions/` — API handlers: `GET /api/data`, `POST /api/action` (runs the same reducer as the client)
+- `functions/` — API handlers: `GET /api/data`, `POST /api/action` (runs the same reducer as the client), and `/api/ops/*` for the team modules
 - `worker/index.ts` — Worker entry that routes `/api/*` to those handlers
 - `migrations/` — D1 schema
 - `src/domain/` — calculations, alert rules and actions (no UI)
@@ -47,7 +47,20 @@ First manager: set a secret `ADMIN_PASSWORD` (Worker → Settings → Variables 
 
 Passwords are stored as salted PBKDF2 hashes, sessions last 14 days, and an account locks for 5 minutes after 5 wrong passwords.
 
-Not done yet: photos are still stored inside the data row (D1 rows are limited to about 1 MB, so move them to R2 before real use), there is no self-service password change or "forgot password" (a manager resets it), and "today" is still fixed at 2026-12-01.
+### Team operations
+
+Unlike the chemical data (one JSON row), these use their own D1 tables and small REST endpoints under `/api/ops/*`, so history can grow. They need the server (a notice shows without one). "Today" for these is the date in Asia/Riyadh, computed on the server.
+
+| Module | What it does | Manager only |
+| --- | --- | --- |
+| To-Do (`tasks`) | Tasks with priority, due date, assignee, comments and photos | Assign to others, delete; edit tasks made by others |
+| Checklists | Each active template gets a copy per day (created on first open); items can require a photo; unfinished past days show as missed | Edit templates (Setup → Checklists) |
+| Issues | Anyone reports a problem with photos; anyone takes it on; can spawn a task | Resolve, reopen, assign to others, delete |
+| Supplies | Stock with every change logged, minimum levels, order requests (requested → ordered → received adds stock once) | Catalog edits, mark ordered/received |
+
+Photos on these records are uploaded to R2 through `/api/photo` and linked in the `attachments` table (camera or gallery; pictures are shrunk to 1600 px first). Deleting a record deletes its files. Rules live in `src/domain/permissions.ts` (`canOps`) and are enforced by the endpoints. Apply the new tables with `npm run db:migrate` locally and `npm run db:migrate:remote` before deploying.
+
+Not done yet: no notifications (everything is in-app), single site only, there is no self-service password change or "forgot password" (a manager resets it), and the chemical module's "today" is still fixed at 2026-12-01.
 
 ## Limits of the mock version
 
