@@ -4,7 +4,7 @@ import { Loading, OpsGate } from "../components/OpsGate";
 import { PhotoStrip } from "../components/PhotoStrip";
 import { PageHeader, Pill } from "../components/ui";
 import { send, useOps } from "../data/ops";
-import { canTick, runProgress, type MissedRun, type Run } from "../domain/ops";
+import { canTick, runProgress, siteTime, type MissedRun, type Run } from "../domain/ops";
 import { useStore } from "../store";
 
 export function Checklists() {
@@ -86,7 +86,7 @@ function RunCard({ run, expanded, onToggle, onReload }: { run: Run; expanded: bo
                   <div className={`font-bold ${item.done ? "text-muted line-through" : ""}`}>{item.text}</div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                     {item.requiresPhoto && <span className="inline-flex items-center gap-1"><Camera className="h-3.5 w-3.5" />{s.ops.checklists.photoRequired}</span>}
-                    {item.done && item.doneByName && <span>{item.doneByName} · <span className="num">{item.doneAt?.slice(11, 16)}</span></span>}
+                    {item.done && item.doneByName && <span>{item.doneByName} · <span className="num">{item.doneAt && siteTime(item.doneAt, "time")}</span></span>}
                   </div>
                 </div>
               </div>

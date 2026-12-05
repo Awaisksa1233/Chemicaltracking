@@ -13,7 +13,8 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
   const [cars, setCars] = useState({ p1: "", p2: "", p3: "" });
   const [total, setTotal] = useState("");
   const [photo, setPhoto] = useState<string>();
-  const [by, setBy] = useState(user ? user.name : "Khalid");
+  const [by, setBy] = useState(user ? user.name : "");
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [logged, setLogged] = useState<string | null>(null);
 
@@ -30,6 +31,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
   const treated = stats ? totalCars(treatedCars(stats.cars, chem)) : 0;
 
   const confirm = () => {
+    if (uploading) return;
     const added = Number(litres);
     const problem = !(added > 0) ? s.refill.errLitres
       : added > room ? s.refill.errRoom
@@ -54,7 +56,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
       <form className="card space-y-4 p-5" onSubmit={(e) => { e.preventDefault(); confirm(); }}>
         <div>
           <label className="label" htmlFor="rf-tank">{s.refill.tank}</label>
-          <select id="rf-tank" value={tankId} onChange={(e) => { setTankId(e.target.value); setCars({ p1: "", p2: "", p3: "" }); setTotal(""); setPhoto(undefined); setError(""); }} className="field">
+          <select id="rf-tank" value={tankId} disabled={uploading} onChange={(e) => { setTankId(e.target.value); setCars({ p1: "", p2: "", p3: "" }); setTotal(""); setPhoto(undefined); setError(""); }} className="field">
             {data.tanks.map((t) => (
               <option key={t.id} value={t.id}>
                 {name(data.chemicals.find((c) => c.id === t.chemId)!)} ({t.currentLitres}/{t.capacity} L)
@@ -107,9 +109,9 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
             <input id="rf-by" value={by} readOnly={!!user} onChange={(e) => setBy(e.target.value)} className="field" />
           </div>
         </div>
-        <PhotoField value={photo} onChange={setPhoto} />
+        <PhotoField value={photo} onChange={setPhoto} onBusyChange={setUploading} />
         {error && <div role="alert" className="rounded-xl bg-critbg p-3 text-sm font-bold text-crit">{error}</div>}
-        <button type="submit" className="btn btn-primary btn-big">
+        <button type="submit" disabled={uploading} className="btn btn-primary btn-big">
           <Droplet className="h-6 w-6" />
           {s.refill.confirm}
         </button>

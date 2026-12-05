@@ -85,11 +85,15 @@ export function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) 
   );
 }
 
-export function PhotoField({ value, onChange }: { value?: string; onChange: (photo?: string) => void }) {
+/** `onBusyChange` tells the parent an upload is running, so it can hold its submit until the photo is in. */
+export function PhotoField({ value, onChange, onBusyChange }: {
+  value?: string; onChange: (photo?: string) => void; onBusyChange?: (busy: boolean) => void;
+}) {
   const { s, synced } = useStore();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
   const [failed, setFailed] = useState(false);
+  const setBusy = (b: boolean) => { setBusyState(b); onBusyChange?.(b); };
 
   // With a server the photo is stored there and only its path is kept; without one it stays a data URL.
   const keep = async (photo: string) => {

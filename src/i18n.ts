@@ -92,6 +92,7 @@ const en = {
     entered: "Total cars",
     note: "Shift note (optional)", notePh: "e.g. 2 fleet vouchers, 15-min conveyor pause",
     save: "Confirm Car Count", unit: "cars", saved: "Car count confirmed",
+    invalid: "Enter a whole number of cars (0 or more) for every program.",
   },
   detail: {
     back: "Back to Tanks", tank: "Tank", chart: "Level since last refill", refillMark: "Refill",
@@ -112,7 +113,7 @@ const en = {
   login: {
     title: "Sign in", username: "Username", password: "Password", submit: "Sign In",
     wrong: "Wrong username or password.", locked: "Too many attempts. Try again in a few minutes.",
-    unavailable: "Could not reach the server. Try again.", signOut: "Sign Out", checking: "Loading…",
+    unavailable: "Could not reach the server. Try again.", signOut: "Sign Out", checking: "Loading…", retry: "Try again",
   },
   users: {
     tab: "Users", title: "People who can sign in",
@@ -232,6 +233,7 @@ const ar: Strings = {
     entered: "إجمالي السيارات",
     note: "ملاحظة الوردية (اختياري)", notePh: "مثال: قسيمتان لأسطول، توقف السير 15 دقيقة",
     save: "تأكيد عدد السيارات", unit: "سيارة", saved: "تم تأكيد عدد السيارات",
+    invalid: "أدخل عدداً صحيحاً من السيارات (0 أو أكثر) لكل برنامج.",
   },
   detail: {
     back: "العودة للخزانات", tank: "الخزان", chart: "المستوى منذ آخر تعبئة", refillMark: "تعبئة",
@@ -252,7 +254,7 @@ const ar: Strings = {
   login: {
     title: "تسجيل الدخول", username: "اسم المستخدم", password: "كلمة المرور", submit: "دخول",
     wrong: "اسم المستخدم أو كلمة المرور غير صحيحة.", locked: "محاولات كثيرة. حاول مرة أخرى بعد دقائق.",
-    unavailable: "تعذّر الوصول إلى الخادم. حاول مرة أخرى.", signOut: "تسجيل الخروج", checking: "جارٍ التحميل…",
+    unavailable: "تعذّر الوصول إلى الخادم. حاول مرة أخرى.", signOut: "تسجيل الخروج", checking: "جارٍ التحميل…", retry: "إعادة المحاولة",
   },
   users: {
     tab: "المستخدمون", title: "الأشخاص المصرّح لهم بالدخول",

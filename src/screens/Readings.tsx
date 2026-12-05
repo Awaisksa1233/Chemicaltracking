@@ -7,7 +7,7 @@ import type { Shift, Tank } from "../types";
 
 /** The parent keys this by shift, so drafts reset when the shift changes. */
 export function Readings({ shift }: { shift: Shift }) {
-  const { data, dispatch, s, name, toast } = useStore();
+  const { data, dispatch, s, lang, name, toast } = useStore();
   const saved = (tankId: string) =>
     data.readings.find((r) => r.tankId === tankId && r.date === data.today && r.shift === shift);
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
@@ -64,7 +64,7 @@ export function Readings({ shift }: { shift: Shift }) {
           </div>
           <div className="text-base font-bold">
             {missing.length
-              ? `${s.readings.missing} ${missing.map((t) => name(data.chemicals.find((c) => c.id === t.chemId)!)).join("، ")}`
+              ? `${s.readings.missing} ${missing.map((t) => name(data.chemicals.find((c) => c.id === t.chemId)!)).join(lang === "ar" ? "، " : ", ")}`
               : s.readings.allDone}
           </div>
         </div>

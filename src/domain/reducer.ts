@@ -105,3 +105,12 @@ function apply(data: Data, action: Action): Data {
 }
 
 export const reducer = (data: Data, action: Action): Data => syncAlerts(apply(data, action));
+
+/** Moves `today` forward to `date` (never back) and adds that day's empty, unconfirmed car count. */
+export function rollDay(data: Data, date: string): Data {
+  if (!(date > data.today)) return data;
+  const carDays = data.carDays.some((d) => d.date === date)
+    ? data.carDays
+    : [...data.carDays, { date, cars: { p1: 0, p2: 0, p3: 0 }, confirmed: false, note: "" }];
+  return syncAlerts({ ...data, today: date, carDays });
+}

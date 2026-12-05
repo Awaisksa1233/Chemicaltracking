@@ -4,8 +4,14 @@ import { reducer, type Action } from "./domain/reducer";
 import { STRINGS, type Strings } from "./i18n";
 import type { Alert, Chemical, Data, Lang, Program, Role } from "./types";
 
-/** checking: asking the server; local: no server, demo mode; anon: sign-in needed; user: signed in. */
-export type AuthState = "checking" | "local" | "anon" | "user";
+/**
+ * checking: asking the server; local: no server, demo mode (dev only); offline: the deployed server
+ * could not be reached; anon: sign-in needed; user: signed in.
+ */
+export type AuthState = "checking" | "local" | "offline" | "anon" | "user";
+
+/** Sent by the ops screens when the server says the session has ended. */
+export const SESSION_ENDED = "rw-session-ended";
 export type LoginError = "wrong" | "locked" | "unavailable";
 
 interface Store {
@@ -15,6 +21,8 @@ interface Store {
   ready: boolean;
   user: Account | null;
   login: (username: string, password: string) => Promise<LoginError | null>;
+  /** Ask the server again after it could not be reached at startup. */
+  retry: () => void;
   logout: () => Promise<void>;
   dispatch: (action: Action) => void;
   lang: Lang;
@@ -82,16 +90,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return true;
   }, []);
 
+  // Demo mode only where there is no API by design (the Vite dev server). A deployed app that
+  // cannot reach its server says so instead of quietly working on browser-only mock data.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
+    setAuth("checking");
     api<{ user: Account }>("/api/me").then(async (r) => {
       if (cancelled) return;
-      if (r.kind === "none") return setAuth("local");
+      if (r.kind === "none") return setAuth(import.meta.env.DEV ? "local" : "offline");
       if (r.ok && (await enter(r.body.user))) return;
-      if (!cancelled) setAuth("anon");
+      if (!cancelled) setAuth(!r.ok && r.status === 401 ? "anon" : "offline");
     });
     return () => { cancelled = true; };
-  }, [enter]);
+  }, [enter, attempt]);
+
+  useEffect(() => {
+    window.addEventListener(SESSION_ENDED, signedOut);
+    return () => window.removeEventListener(SESSION_ENDED, signedOut);
+  }, [signedOut]);
 
   const login = useCallback(async (username: string, password: string): Promise<LoginError | null> => {
     const r = await api<{ user: Account }>("/api/login", "POST", { username, password });
@@ -156,6 +173,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ready,
     user,
     login,
+    retry: () => setAttempt((n) => n + 1),
     logout,
     role,
     setRole,

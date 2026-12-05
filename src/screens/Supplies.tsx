@@ -1,9 +1,9 @@
 import { History, Minus, PackagePlus, Plus, Truck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loading, OpsGate } from "../components/OpsGate";
 import { PageHeader, Pill } from "../components/ui";
 import { send, useOps } from "../data/ops";
-import { isLow, nextStatus, suggestedQty, type Supply, type SupplyMove, type SupplyOrder } from "../domain/ops";
+import { isLow, nextStatus, siteTime, suggestedQty, type Supply, type SupplyMove, type SupplyOrder } from "../domain/ops";
 import { useStore } from "../store";
 
 interface SupplyData { supplies: Supply[]; moves: SupplyMove[]; low: number }
@@ -48,7 +48,7 @@ function Inner() {
         {stock.data.moves.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-sm">
             <span><span className="font-bold">{m.supplyName}</span> <span className="text-muted">{m.reason}</span></span>
-            <span className="text-xs text-muted"><span className={`num font-bold ${m.delta < 0 ? "text-crit" : "text-ok"}`}>{m.delta > 0 ? "+" : ""}{m.delta} {m.unit}</span> · {m.byName} · <span className="num">{m.at.slice(0, 16).replace("T", " ")}</span></span>
+            <span className="text-xs text-muted"><span className={`num font-bold ${m.delta < 0 ? "text-crit" : "text-ok"}`}>{m.delta > 0 ? "+" : ""}{m.delta} {m.unit}</span> · {m.byName} · <span className="num">{siteTime(m.at)}</span></span>
           </div>
         ))}
       </section>
@@ -59,9 +59,13 @@ function Inner() {
 function NewItem({ onDone }: { onDone: () => void }) {
   const { s, toast } = useStore();
   const [form, setForm] = useState({ name: "", unit: "pcs", qty: "0", minQty: "0" });
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
   const submit = async () => {
+    if (busy) return;
+    setBusy(true);
     const r = await send("/api/ops/supplies", "POST", { name: form.name, unit: form.unit, qty: Number(form.qty), minQty: Number(form.minQty) });
+    setBusy(false);
     if (!r.ok) return toast(r.error || s.ops.failed);
     toast(s.ops.supplies.created);
     onDone();
@@ -72,7 +76,7 @@ function NewItem({ onDone }: { onDone: () => void }) {
       <div><label className="label" htmlFor="si-u">{s.ops.supplies.unit}</label><input id="si-u" maxLength={20} value={form.unit} onChange={set("unit")} className="field" /></div>
       <div><label className="label" htmlFor="si-q">{s.ops.supplies.startQty}</label><input id="si-q" type="number" min={0} step="any" value={form.qty} onChange={set("qty")} className="field num" /></div>
       <div><label className="label" htmlFor="si-m">{s.ops.supplies.minQty}</label><input id="si-m" type="number" min={0} step="any" value={form.minQty} onChange={set("minQty")} className="field num" /></div>
-      <button type="submit" disabled={!form.name.trim()} className="btn btn-primary sm:col-span-4">{s.ops.supplies.createItem}</button>
+      <button type="submit" disabled={busy || !form.name.trim()} className="btn btn-primary sm:col-span-4">{s.ops.supplies.createItem}</button>
     </form>
   );
 }
@@ -82,23 +86,32 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
   const [amount, setAmount] = useState("1");
   const [reason, setReason] = useState("");
   const [order, setOrder] = useState<string>();
+  // One stock change or order request at a time, so a double tap is not sent twice.
+  const [busy, setBusy] = useState(false);
   const low = x.active && isLow(x);
   const n = Number(amount);
 
   const adjust = async (sign: 1 | -1) => {
-    if (!(n > 0)) return;
-    const r = await send(`/api/ops/supplies/${x.id}`, "PATCH", { adjust: sign * n, reason });
-    if (!r.ok) return toast(r.error || s.ops.failed);
-    toast(s.ops.supplies.adjusted);
-    setReason("");
-    await onReload();
+    if (!(n > 0) || busy) return;
+    setBusy(true);
+    try {
+      const r = await send(`/api/ops/supplies/${x.id}`, "PATCH", { adjust: sign * n, reason });
+      if (!r.ok) return toast(r.error || s.ops.failed);
+      toast(s.ops.supplies.adjusted);
+      setReason("");
+      await onReload();
+    } finally { setBusy(false); }
   };
   const request = async () => {
-    const r = await send("/api/ops/supply-orders", "POST", { supplyId: x.id, qty: Number(order) });
-    if (!r.ok) return toast(r.error || s.ops.failed);
-    toast(s.ops.supplies.requested);
-    setOrder(undefined);
-    await onReload();
+    if (busy) return;
+    setBusy(true);
+    try {
+      const r = await send("/api/ops/supply-orders", "POST", { supplyId: x.id, qty: Number(order) });
+      if (!r.ok) return toast(r.error || s.ops.failed);
+      toast(s.ops.supplies.requested);
+      setOrder(undefined);
+      await onReload();
+    } finally { setBusy(false); }
   };
   const edit = async (body: Record<string, unknown>) => {
     const r = await send(`/api/ops/supplies/${x.id}`, "PATCH", body);
@@ -125,8 +138,8 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
             <input id={`am-${x.id}`} type="number" min={0} step="any" value={amount} onChange={(e) => setAmount(e.target.value)} className="field num w-28" />
           </div>
           <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder={s.ops.supplies.reason} aria-label={s.ops.supplies.reason} className="field min-w-0 flex-1 text-sm font-normal" />
-          <button type="button" disabled={!(n > 0)} onClick={() => void adjust(-1)} className="btn btn-outline"><Minus className="h-4 w-4" />{s.ops.supplies.use}</button>
-          <button type="button" disabled={!(n > 0)} onClick={() => void adjust(1)} className="btn btn-outline"><Plus className="h-4 w-4" />{s.ops.supplies.addStock}</button>
+          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(-1)} className="btn btn-outline"><Minus className="h-4 w-4" />{s.ops.supplies.use}</button>
+          <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(1)} className="btn btn-outline"><Plus className="h-4 w-4" />{s.ops.supplies.addStock}</button>
           <button type="button" onClick={() => setOrder(order === undefined ? String(suggestedQty(x) || x.minQty || 1) : undefined)} className="btn btn-outline"><PackagePlus className="h-4 w-4" />{s.ops.supplies.requestOrder}</button>
         </div>
       )}
@@ -136,7 +149,7 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
             <label className="label" htmlFor={`oq-${x.id}`}>{s.ops.supplies.orderQty}</label>
             <input id={`oq-${x.id}`} type="number" min={0} step="any" autoFocus value={order} onChange={(e) => setOrder(e.target.value)} className="field num w-28" />
           </div>
-          <button type="submit" disabled={!(Number(order) > 0)} className="btn btn-primary">{s.ops.supplies.requestOrder}</button>
+          <button type="submit" disabled={busy || !(Number(order) > 0)} className="btn btn-primary">{s.ops.supplies.requestOrder}</button>
         </form>
       )}
       {role === "manager" && (
@@ -152,6 +165,7 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
 
 function MinInput({ id, value, onCommit }: { id: string; value: number; onCommit: (v: number) => void }) {
   const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
   const commit = () => { const v = Number(draft); if (draft.trim() === "" || !Number.isFinite(v) || v < 0) setDraft(String(value)); else if (v !== value) onCommit(v); };
   return <input id={id} type="number" min={0} step="any" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} className="field num w-24" />;
 }
@@ -179,13 +193,13 @@ function Orders({ orders, onReload }: { orders: SupplyOrder[]; onReload: () => P
         <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
           <div className="text-sm">
             <span className="font-bold">{o.supplyName}</span> <span className="num">{o.qty} {o.unit}</span>
-            <span className="text-xs text-muted"> · {o.requestedByName} · <span className="num">{o.createdAt.slice(0, 10)}</span></span>
+            <span className="text-xs text-muted"> · {o.requestedByName} · <span className="num">{siteTime(o.createdAt, "date")}</span></span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone={tone[o.status]}>{s.ops.supplies.flow[o.status]}</Pill>
             {manager && o.status === "requested" && <button type="button" onClick={() => void step(o)} className="btn btn-outline">{s.ops.supplies.markOrdered}</button>}
             {manager && o.status === "ordered" && <button type="button" onClick={() => void step(o)} className="btn btn-primary">{s.ops.supplies.markReceived}</button>}
-            {o.status === "requested" && (manager || o.requestedByName === user?.name) && <button type="button" onClick={() => void cancel(o)} className="btn btn-outline">{s.ops.supplies.cancel}</button>}
+            {o.status === "requested" && (manager || (user != null && o.requestedById === user.id)) && <button type="button" onClick={() => void cancel(o)} className="btn btn-outline">{s.ops.supplies.cancel}</button>}
           </div>
         </div>
       ))}

@@ -76,12 +76,12 @@ function TemplateForm({ template, onDone }: { template?: Template; onDone: () =>
     <form className="space-y-3 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); if (valid) void save(); }}>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="label">{s.ops.checklists.name}</label>
-          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="field" />
+          <label className="label" htmlFor={`tf-name-${template?.id ?? "new"}`}>{s.ops.checklists.name}</label>
+          <input id={`tf-name-${template?.id ?? "new"}`} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="field" />
         </div>
         <div>
-          <label className="label">{s.ops.checklists.shiftLabel}</label>
-          <select value={shift} onChange={(e) => setShift(e.target.value as ChecklistShift)} className="field">
+          <label className="label" htmlFor={`tf-shift-${template?.id ?? "new"}`}>{s.ops.checklists.shiftLabel}</label>
+          <select id={`tf-shift-${template?.id ?? "new"}`} value={shift} onChange={(e) => setShift(e.target.value as ChecklistShift)} className="field">
             {CHECKLIST_SHIFTS.map((v) => <option key={v} value={v}>{s.ops.checklists.shift[v]}</option>)}
           </select>
         </div>

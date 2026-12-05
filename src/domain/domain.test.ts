@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMockData } from "../data/mock";
 import { carsSince, closedCycles, cycleStats, kBand, openCycle, tankMetrics } from "./calc";
-import { reducer } from "./reducer";
+import { reducer, rollDay } from "./reducer";
 
 describe("mock data", () => {
   const data = createMockData();
@@ -91,5 +91,16 @@ describe("actions", () => {
     const m = tankMetrics(data, data.tanks[0]);
     expect(m.status).toBe("critical");
     expect(m.daysLeft!).toBeLessThan(3);
+  });
+});
+
+describe("rollDay", () => {
+  it("moves today forward and adds an empty, unconfirmed car count for it", () => {
+    const data = createMockData();
+    const next = rollDay(data, "2026-12-05");
+    expect(next.today).toBe("2026-12-05");
+    expect(next.carDays.find((d) => d.date === "2026-12-05")).toMatchObject({ cars: { p1: 0, p2: 0, p3: 0 }, confirmed: false });
+    expect(rollDay(next, "2026-12-05")).toBe(next);
+    expect(rollDay(next, data.today)).toBe(next);
   });
 });

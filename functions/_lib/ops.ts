@@ -2,12 +2,7 @@
 import { isDate, type Attachment, type Comment, type EntityType } from "../../src/domain/ops";
 import type { D1Like, Env } from "./db";
 
-/** The site's timezone. "Today" for tasks and checklists is the date here, not in UTC. */
-export const SITE_TZONE = "Asia/Riyadh";
-
-/** YYYY-MM-DD in the site's timezone. */
-export const siteDate = (at: Date = new Date()): string =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: SITE_TZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
+export { SITE_TZONE, siteDate } from "../../src/domain/ops";
 
 export const nowIso = () => new Date().toISOString();
 

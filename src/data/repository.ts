@@ -3,7 +3,8 @@
  * source of truth; localStorage is a cache and the fallback when no server answers
  * (for example plain `npm run dev`).
  */
-import type { Action } from "../domain/reducer";
+import { siteDate } from "../domain/ops";
+import { rollDay, type Action } from "../domain/reducer";
 import type { Data, Role } from "../types";
 import { createMockData } from "./mock";
 
@@ -12,11 +13,11 @@ const KEY = "rw-chem-data-v4";
 export function loadData(): Data {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Data;
+    if (raw) return rollDay(JSON.parse(raw) as Data, siteDate());
   } catch {
     // Unreadable or blocked storage: start from the mock data.
   }
-  return createMockData();
+  return rollDay(createMockData(), siteDate());
 }
 
 /** Returns false if the data could not be kept. */
@@ -30,7 +31,7 @@ export function saveData(data: Data): boolean {
   }
 }
 
-export const freshData = createMockData;
+export const freshData = () => rollDay(createMockData(), siteDate());
 
 export interface Account {
   id: number;

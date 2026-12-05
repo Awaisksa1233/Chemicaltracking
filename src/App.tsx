@@ -39,8 +39,16 @@ const BOTTOM: Record<Role, Screen[]> = {
 };
 
 export function App() {
-  const { auth, ready, s } = useStore();
+  const { auth, ready, s, retry } = useStore();
   if (auth === "anon") return <Login />;
+  if (auth === "offline") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
+        <p role="alert" className="font-bold text-crit">{s.login.unavailable}</p>
+        <button type="button" onClick={retry} className="btn btn-primary">{s.login.retry}</button>
+      </div>
+    );
+  }
   if (auth === "checking" || (auth === "user" && !ready)) {
     return <div className="flex min-h-screen items-center justify-center text-muted">{s.login.checking}</div>;
   }

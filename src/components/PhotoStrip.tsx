@@ -1,8 +1,8 @@
 import { Camera, Image as ImageIcon, Trash2, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { downscale, uploadPhoto } from "../data/photos";
 import { send } from "../data/ops";
-import type { Attachment, EntityType } from "../domain/ops";
+import { siteTime, type Attachment, type EntityType } from "../domain/ops";
 import { useStore } from "../store";
 import { LiveCamera } from "./PhotoField";
 
@@ -19,6 +19,14 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
   const [failed, setFailed] = useState(false);
   const [big, setBig] = useState<Attachment>();
   const file = useRef<HTMLInputElement>(null);
+
+  // Escape closes the full-size viewer, like the camera view.
+  useEffect(() => {
+    if (!big) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBig(undefined);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [big]);
 
   const attach = async (blob: Blob) => {
     setBusy(true);
@@ -88,7 +96,7 @@ export function PhotoStrip({ photos, entityType, entityId, onChange, readOnly = 
         <div role="dialog" aria-modal="true" aria-label={s.ops.photos.title}
           className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 bg-black/90 p-3">
           <img src={big.url} alt={big.caption || s.photo.alt} className="max-h-[80vh] max-w-full rounded-xl" />
-          <div className="text-sm text-white">{big.by} · <span className="num">{big.at.slice(0, 16).replace("T", " ")}</span></div>
+          <div className="text-sm text-white">{big.by} · <span className="num">{siteTime(big.at)}</span></div>
           <div className="flex gap-2">
             <button type="button" autoFocus onClick={() => setBig(undefined)} className="btn border border-white/40 text-white">
               <X className="h-4 w-4" />{s.ops.photos.close}
