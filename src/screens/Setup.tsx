@@ -7,7 +7,7 @@ import { MAX_TANK_L, round } from "../domain/calc";
 import { useStore } from "../store";
 import { Users } from "./Users";
 
-type Tab = "chemicals" | "programs" | "pumps" | "users";
+type Tab = "chemicals" | "programs" | "users";
 
 export function Setup() {
   const { dispatch, s, synced } = useStore();
@@ -33,13 +33,11 @@ export function Setup() {
         options={[
           { value: "chemicals", label: s.setup.tabChemicals },
           { value: "programs", label: s.setup.tabPrograms },
-          { value: "pumps", label: s.setup.tabPumps },
           ...(synced ? [{ value: "users" as const, label: s.users.tab }] : []),
         ]}
       />
       {tab === "chemicals" && <Chemicals />}
       {tab === "programs" && <Programs />}
-      {tab === "pumps" && <Pumps />}
       {tab === "users" && <Users />}
     </div>
   );
@@ -115,65 +113,6 @@ function Programs() {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function Pumps() {
-  const { data, dispatch, s, toast } = useStore();
-  const [pump, setPump] = useState("Red Fox Pump");
-  const [seconds, setSeconds] = useState("30");
-  const [litres, setLitres] = useState("");
-  const rate = (l: number, sec: number) => ((l / sec) * 60).toFixed(2);
-  const valid = pump.trim() !== "" && Number(seconds) > 0 && Number(litres) > 0;
-
-  const add = () => {
-    if (!valid) return;
-    dispatch({ type: "addPumpLog", pump: pump.trim(), seconds: Number(seconds), litres: Number(litres) });
-    toast(`${pump.trim()}: ${rate(Number(litres), Number(seconds))} L/min`);
-    setLitres("");
-  };
-
-  return (
-    <div className="space-y-4">
-      <form className="card grid items-end gap-3 p-5 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add(); }}>
-        <div>
-          <label className="label" htmlFor="pump">{s.setup.pump}</label>
-          <input id="pump" value={pump} onChange={(e) => setPump(e.target.value)} className="field" />
-        </div>
-        <div>
-          <label className="label" htmlFor="seconds">{s.setup.seconds}</label>
-          <input id="seconds" type="number" value={seconds} onChange={(e) => setSeconds(e.target.value)} className="field num" />
-        </div>
-        <div>
-          <label className="label" htmlFor="output">{s.setup.output}</label>
-          <input id="output" type="number" step="any" value={litres} onChange={(e) => setLitres(e.target.value)} className="field num" />
-        </div>
-        <button type="submit" disabled={!valid} className="btn btn-primary">{s.setup.logRun}</button>
-      </form>
-      <div className="card overflow-x-auto p-5">
-        <h3 className="mb-3 font-bold">{s.setup.pumpLog}</h3>
-        <table className="stack w-full border-collapse sm:min-w-[560px]">
-          <thead>
-            <tr>
-              {[s.setup.date, s.setup.pump, s.setup.seconds, s.setup.output, s.setup.rate].map((h) => (
-                <th key={h} className="th">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.pumpLogs.map((log) => (
-              <tr key={log.id} className="border-t border-line">
-                <td data-label={s.setup.date} className="td num">{log.date}</td>
-                <td data-label={s.setup.pump} className="td font-bold">{log.pump}</td>
-                <td data-label={s.setup.seconds} className="td num">{log.seconds}</td>
-                <td data-label={s.setup.output} className="td num">{log.litres.toFixed(2)}</td>
-                <td data-label={s.setup.rate} className="td num font-black text-crimson">{rate(log.litres, log.seconds)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

@@ -10,7 +10,6 @@ export type Action =
   | { type: "updateChemical"; id: string; patch: Partial<Pick<Chemical, "leadTime" | "safetyDays" | "dose">> }
   | { type: "toggleProgram"; chemId: string; programId: ProgramId }
   | { type: "updateTank"; id: string; patch: Partial<Pick<Tank, "capacity">> }
-  | { type: "addPumpLog"; pump: string; seconds: number; litres: number }
   | { type: "ackAlert"; id: string }
   | { type: "resolveAlert"; id: string; note: string }
   | { type: "replace"; data: Data };
@@ -88,11 +87,6 @@ function apply(data: Data, action: Action): Data {
       };
     case "updateTank":
       return { ...data, tanks: data.tanks.map((t) => (t.id === action.id ? { ...t, capacity: Math.min(MAX_TANK_L, action.patch.capacity ?? t.capacity) } : t)) };
-    case "addPumpLog": {
-      const { pump, seconds, litres } = action;
-      const log = { id: `pl-${data.pumpLogs.length + 1}`, date: data.today, pump, seconds, litres };
-      return { ...data, pumpLogs: [log, ...data.pumpLogs] };
-    }
     case "ackAlert":
       return {
         ...data,

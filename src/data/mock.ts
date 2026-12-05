@@ -136,10 +136,5 @@ export function createMockData(): Data {
         shift: "closing", status: "resolved", date: "2026-11-29", note: "Logged late by morning shift lead",
       },
     ],
-    pumpLogs: [
-      { id: "pl-3", date: "2026-11-28", pump: "Red Fox Pump", seconds: 30, litres: 1.45 },
-      { id: "pl-2", date: "2026-11-25", pump: "Microwax Pump", seconds: 20, litres: 0.62 },
-      { id: "pl-1", date: "2026-11-20", pump: "Active Foam Pump", seconds: 30, litres: 1.1 },
-    ],
   });
 }

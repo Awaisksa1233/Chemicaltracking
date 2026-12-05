@@ -14,13 +14,12 @@ const en = {
   nav: {
     home: "Home", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
     detail: "Tank Detail", dashboard: "Manager Dashboard", setup: "Setup", alerts: "Alerts",
-    uikit: "States & Components",
   },
   more: "More",
   close: "Close menu",
   navShort: {
     home: "Home", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
-    dashboard: "Dashboard", setup: "Setup", alerts: "Alerts", uikit: "States",
+    dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
   },
   status: { ok: "OK", low: "Low", critical: "Critical" },
   severity: { high: "High", medium: "Medium", low: "Low" },
@@ -41,6 +40,7 @@ const en = {
     camera: "Camera", capture: "Capture", cancel: "Cancel", starting: "Starting camera…",
     denied: "Camera access is blocked. Allow the camera for this site in your browser, then try again.",
     unavailable: "No camera is available. It needs a device with a camera, opened over https or localhost.", refills: "Refill photos",
+    uploading: "Uploading photo…", uploadFailed: "Could not upload the photo. Check the connection and try again.",
     storageFull: "Browser storage is full — recent changes will be lost on reload.",
   },
   home: {
@@ -120,13 +120,11 @@ const en = {
   },
   setup: {
     title: "Manager Setup",
-    subtitle: "Chemicals, tank capacity, program assignments and pump calibration.",
-    tabChemicals: "Chemicals", tabPrograms: "Programs", tabPumps: "Pumps",
+    subtitle: "Chemicals, tank capacity, program assignments.",
+    tabChemicals: "Chemicals", tabPrograms: "Programs",
     chemical: "Chemical", stage: "Stage", leadTime: "Lead time (days)", safety: "Safety days",
     dose: "Target dose (mL/car)", capacity: "Capacity (L)",
     programHint: "Choose which wash programs use each chemical.",
-    pump: "Pump", seconds: "Run time (sec)", output: "Measured output (L)", rate: "Rate (L/min)",
-    logRun: "Log Calibration Run", pumpLog: "Pump calibration log", date: "Date",
     reset: "Reset Demo Data", resetConfirm: "Discard all changes and reload the demo data?",
   },
   alerts: {
@@ -135,15 +133,6 @@ const en = {
     all: "All", ack: "Acknowledge", resolve: "Resolve", note: "Note",
     notePh: "Resolution note, e.g. tightened injector clamp", save: "Save Resolution",
     none: "No alerts in this view.", autoNote: "Cleared automatically.",
-  },
-  uikit: {
-    title: "Component States & UI Library",
-    subtitle: "Reference for the states and components used across the app.",
-    empty: "Empty state", emptyTitle: "No refills logged yet",
-    emptyBody: "Log a refill when a new chemical drum is connected.",
-    loading: "Loading state", error: "Error state", errorTitle: "Sync failed — offline",
-    errorBody: "Saved on this tablet. Retry when site Wi-Fi reconnects.",
-    badges: "Badges", buttons: "Buttons (48px tap targets)", primary: "Primary", outline: "Outline",
   },
 };
 
@@ -162,13 +151,12 @@ const ar: Strings = {
   nav: {
     home: "الرئيسية", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
     detail: "تفاصيل الخزان", dashboard: "لوحة المدير", setup: "الإعدادات", alerts: "التنبيهات",
-    uikit: "الحالات والمكونات",
   },
   more: "المزيد",
   close: "إغلاق القائمة",
   navShort: {
     home: "الرئيسية", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
-    dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات", uikit: "المكونات",
+    dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
   },
   status: { ok: "جيد", low: "منخفض", critical: "حرج" },
   severity: { high: "عالية", medium: "متوسطة", low: "منخفضة" },
@@ -189,6 +177,7 @@ const ar: Strings = {
     camera: "الكاميرا", capture: "التقاط", cancel: "إلغاء", starting: "جارٍ تشغيل الكاميرا…",
     denied: "الوصول إلى الكاميرا محظور. اسمح للموقع باستخدام الكاميرا ثم أعد المحاولة.",
     unavailable: "لا تتوفر كاميرا. يلزم جهاز بكاميرا وفتح التطبيق عبر https أو localhost.", refills: "صور التعبئة",
+    uploading: "جارٍ رفع الصورة…", uploadFailed: "تعذر رفع الصورة. تحقق من الاتصال وأعد المحاولة.",
     storageFull: "مساحة التخزين في المتصفح ممتلئة — ستُفقد التغييرات الأخيرة عند إعادة التحميل.",
   },
   home: {
@@ -268,13 +257,11 @@ const ar: Strings = {
   },
   setup: {
     title: "إعدادات المدير",
-    subtitle: "المواد الكيميائية، سعة الخزانات، البرامج، ومعايرة المضخات.",
-    tabChemicals: "المواد", tabPrograms: "البرامج", tabPumps: "المضخات",
+    subtitle: "المواد الكيميائية، سعة الخزانات، البرامج.",
+    tabChemicals: "المواد", tabPrograms: "البرامج",
     chemical: "المادة", stage: "المرحلة", leadTime: "مدة التوريد (أيام)", safety: "أيام الأمان",
     dose: "الجرعة المستهدفة (مل/سيارة)", capacity: "السعة (لتر)",
     programHint: "حدد البرامج التي تستخدم كل مادة كيميائية.",
-    pump: "المضخة", seconds: "مدة التشغيل (ثانية)", output: "الكمية المقاسة (لتر)", rate: "المعدل (لتر/دقيقة)",
-    logRun: "تسجيل اختبار معايرة", pumpLog: "سجل معايرة المضخات", date: "التاريخ",
     reset: "إعادة ضبط البيانات التجريبية", resetConfirm: "هل تريد حذف جميع التغييرات وإعادة تحميل البيانات التجريبية؟",
   },
   alerts: {
@@ -283,15 +270,6 @@ const ar: Strings = {
     all: "الكل", ack: "تأكيد الاستلام", resolve: "إغلاق", note: "ملاحظة",
     notePh: "ملاحظة الإغلاق، مثال: تم شد صمام الحقن", save: "حفظ الإغلاق",
     none: "لا توجد تنبيهات في هذا العرض.", autoNote: "أُغلق تلقائياً.",
-  },
-  uikit: {
-    title: "حالات المكونات ومكتبة الواجهة",
-    subtitle: "مرجع للحالات والمكونات المستخدمة في التطبيق.",
-    empty: "الحالة الفارغة", emptyTitle: "لم تُسجل أي تعبئة بعد",
-    emptyBody: "سجّل التعبئة عند توصيل برميل مادة جديد.",
-    loading: "حالة التحميل", error: "حالة الخطأ", errorTitle: "فشلت المزامنة — غير متصل",
-    errorBody: "تم الحفظ على الجهاز. أعد المحاولة عند عودة الشبكة.",
-    badges: "الشارات", buttons: "الأزرار (48px)", primary: "أساسي", outline: "محدد",
   },
 };
 

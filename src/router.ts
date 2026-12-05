@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export const SCREENS = [
-  "home", "readings", "refill", "cars", "detail", "dashboard", "setup", "alerts", "uikit",
+  "home", "readings", "refill", "cars", "detail", "dashboard", "setup", "alerts",
 ] as const;
 export type Screen = (typeof SCREENS)[number];
 

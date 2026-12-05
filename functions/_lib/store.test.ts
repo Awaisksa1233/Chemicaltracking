@@ -33,7 +33,7 @@ describe("server actions", () => {
         } }; } };
       },
     };
-    const snap = await applyAction(racing, { type: "addPumpLog", pump: "P1", seconds: 10, litres: 1 });
+    const snap = await applyAction(racing, { type: "updateTank", id: "t1", patch: { capacity: 20 } });
     expect(snap.version).toBe(3);
   });
 

@@ -20,8 +20,6 @@ npm run build   # type check and production build into dist/
 - `src/screens/` — one file per screen
 - `src/i18n.ts` — all text in English and Arabic
 
-`rush_wash_chemical_app.html` is the original single-file prototype, kept for reference.
-
 ## Backend (Cloudflare Worker + D1)
 
 The server keeps the site's data in one D1 row and applies the same actions the UI dispatches, using `src/domain/reducer.ts`. Saves carry a version number, so two people saving together are retried rather than overwritten. Without a server (plain `npm run dev`) the app still works from localStorage.
@@ -32,6 +30,8 @@ npm run dev:api            # build, then serve app + API on :8787
 npm run db:migrate:remote  # production database (already applied once)
 ```
 
+Photos from the camera are stored in the R2 bucket `rush-wash-photos` (binding `PHOTOS`) and only their path is kept in the site data. Create the bucket once with `npx wrangler r2 bucket create rush-wash-photos`. Any signed-in user can upload and read photos; files are served with `nosniff` and a sandbox policy. Without a server, photos stay in the browser as before.
+
 `wrangler.toml` serves `dist/` as static assets and runs the Worker only for `/api/*`. The D1 database is `rush-wash`. In the Cloudflare build settings leave the build command empty and use deploy command `npx wrangler deploy` (it builds first).
 
 ### Login and roles
@@ -39,7 +39,7 @@ npm run db:migrate:remote  # production database (already applied once)
 With a server, everyone signs in (username + password, session cookie). Without one, the demo role switch is used.
 
 - **Shift Lead**: readings, refills, car counts, acknowledge alerts.
-- **Manager**: all of that, plus Setup (chemicals, tanks, programs, pump calibration), resolving alerts and managing users (Setup → Users).
+- **Manager**: all of that, plus Setup (chemicals, tanks, programs), resolving alerts and managing users (Setup → Users).
 
 The server enforces this (`src/domain/permissions.ts`); hiding screens in the UI is only a convenience. Refills are recorded under the signed-in person's name.
 
