@@ -2,6 +2,10 @@ name = "chemicaltracking"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
+# `wrangler deploy` builds the app first, so the Cloudflare build command can stay empty.
+[build]
+command = "npm run build"
+
 # The built app. Only /api/* runs the Worker; everything else is a static file.
 [assets]
 directory = "dist"

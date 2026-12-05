@@ -32,7 +32,7 @@ npm run dev:api            # build, then serve app + API on :8787
 npm run db:migrate:remote  # production database (already applied once)
 ```
 
-`wrangler.toml` serves `dist/` as static assets and runs the Worker only for `/api/*`. The D1 database is `rush-wash`. In the Cloudflare build settings use build command `npm run build` and deploy command `npx wrangler deploy`.
+`wrangler.toml` serves `dist/` as static assets and runs the Worker only for `/api/*`. The D1 database is `rush-wash`. In the Cloudflare build settings leave the build command empty and use deploy command `npx wrangler deploy` (it builds first).
 
 ### Login and roles
 
@@ -59,7 +59,7 @@ Not done yet: photos are still stored inside the data row (D1 rows are limited t
 
 Connect this repository under Workers & Pages (Worker named `chemicaltracking`):
 
-- Build command: `npm run build`
+- Build command: leave empty (`wrangler deploy` runs `npm run build` itself)
 - Deploy command: `npx wrangler deploy`
 - Node version: read from `.node-version`
 - Secret `ADMIN_PASSWORD` (Settings → Variables and Secrets), see Login and roles above.
