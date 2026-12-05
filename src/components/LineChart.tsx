@@ -46,7 +46,7 @@ export function LineChart({ labels, values, max, marks = [], label }: Props) {
         maintainAspectRatio: false,
         animation: false,
         // Room for the end labels, which are otherwise clipped on a reversed axis.
-        layout: { padding: { left: 12, right: 12 } },
+        layout: { padding: { left: rtl ? 24 : 12, right: 12 } },
         scales: {
           y: { ...axis, position: rtl ? "right" : "left", beginAtZero: true, max },
           x: { ...axis, reverse: rtl },

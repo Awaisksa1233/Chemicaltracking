@@ -146,9 +146,10 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
           className={`btn shrink-0 px-0 ${done ? "btn-primary" : "btn-outline"}`}>
           {done ? <RotateCcw className="h-5 w-5" aria-hidden="true" /> : <Check className="h-5 w-5" aria-hidden="true" />}
         </button>
-        <button type="button" aria-expanded={expanded} onClick={onToggle} className="min-w-0 flex-1 text-start">
-          <div className={`text-lg font-extrabold ${done ? "text-muted line-through" : ""}`}>{t.title}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+        <button type="button" aria-expanded={expanded} onClick={onToggle} className="flex min-w-0 flex-1 items-start gap-3 text-start">
+          <span className="min-w-0 flex-1">
+          <span className={`block text-lg font-extrabold ${done ? "text-muted line-through" : ""}`}>{t.title}</span>
+          <span className="mt-1 flex flex-wrap items-center gap-2">
             <Pill tone={tone[t.priority]}>{s.ops.tasks.prio[t.priority]}</Pill>
             {t.status === "doing" && <Pill tone="warn">{s.ops.tasks.status.doing}</Pill>}
             {late && <Pill tone="crit">{s.ops.tasks.overdueTag}</Pill>}
@@ -156,9 +157,10 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
             <span className="text-xs font-bold text-muted">{t.assigneeName ?? s.ops.unassigned}</span>
             {t.photos.length > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><ImageIcon className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{t.photos.length}</span></span>}
             {t.commentCount > 0 && <span className="inline-flex items-center gap-1 text-xs text-muted"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /><span className="num">{t.commentCount}</span></span>}
-          </div>
+          </span>
+          </span>
+          <Chevron className="mt-1 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
         </button>
-        <Chevron className="mt-1 h-5 w-5 shrink-0 text-muted" />
       </div>
       {expanded && (
         <div className="mt-4 space-y-4 border-t border-line pt-4">
