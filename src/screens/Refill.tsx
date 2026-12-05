@@ -7,13 +7,13 @@ import { carsSince, closedCycles, cycleStats, formatMl, kBand, openCycle, round,
 import { useStore } from "../store";
 
 export function Refill({ tankId: initial }: { tankId?: string }) {
-  const { data, dispatch, s, name, toast } = useStore();
+  const { data, dispatch, s, name, toast, user } = useStore();
   const [tankId, setTankId] = useState(data.tanks.some((t) => t.id === initial) ? initial! : data.tanks[0].id);
   const [litres, setLitres] = useState("");
   const [cars, setCars] = useState({ p1: "", p2: "", p3: "" });
   const [total, setTotal] = useState("");
   const [photo, setPhoto] = useState<string>();
-  const [by, setBy] = useState("Khalid");
+  const [by, setBy] = useState(user ? user.name : "Khalid");
   const [error, setError] = useState("");
   const [logged, setLogged] = useState<string | null>(null);
 
@@ -104,7 +104,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
           </div>
           <div>
             <label className="label" htmlFor="rf-by">{s.refill.by}</label>
-            <input id="rf-by" value={by} onChange={(e) => setBy(e.target.value)} className="field" />
+            <input id="rf-by" value={by} readOnly={!!user} onChange={(e) => setBy(e.target.value)} className="field" />
           </div>
         </div>
         <PhotoField value={photo} onChange={setPhoto} />

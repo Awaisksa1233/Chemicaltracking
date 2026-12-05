@@ -1,6 +1,6 @@
 import {
   Bell, Car, Droplet, Home as HomeIcon, Languages, LayoutDashboard, LineChart, Menu, Moon, Ruler,
-  SlidersHorizontal, Sun, type LucideIcon,
+  LogOut, SlidersHorizontal, Sun, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { go, useRoute, type Screen } from "./router";
@@ -9,6 +9,7 @@ import { CarCount } from "./screens/CarCount";
 import { Dashboard } from "./screens/Dashboard";
 import { Detail } from "./screens/Detail";
 import { Home } from "./screens/Home";
+import { Login } from "./screens/Login";
 import { Readings } from "./screens/Readings";
 import { Refill } from "./screens/Refill";
 import { Setup } from "./screens/Setup";
@@ -20,7 +21,8 @@ const ICONS: Record<Screen, LucideIcon> = {
   dashboard: LayoutDashboard, setup: SlidersHorizontal, alerts: Bell,
 };
 
-// The role switch is a demo control, not security; real permissions belong to the backend.
+// Which screens each role sees. With a server, the role comes from the signed-in account and the
+// server enforces it (src/domain/permissions.ts); without one, the demo switch picks it.
 const NAV: Record<Role, Screen[]> = {
   shift: ["home", "readings", "refill", "cars", "detail", "alerts"],
   manager: ["dashboard", "home", "readings", "refill", "cars", "detail", "alerts", "setup"],
@@ -33,7 +35,16 @@ const BOTTOM: Record<Role, Screen[]> = {
 };
 
 export function App() {
-  const { data, s, lang, setLang, dark, setDark, role, setRole } = useStore();
+  const { auth, ready, s } = useStore();
+  if (auth === "anon") return <Login />;
+  if (auth === "checking" || (auth === "user" && !ready)) {
+    return <div className="flex min-h-screen items-center justify-center text-muted">{s.login.checking}</div>;
+  }
+  return <Shell />;
+}
+
+function Shell() {
+  const { data, s, lang, setLang, dark, setDark, role, setRole, synced, user, logout } = useStore();
   const route = useRoute();
   const landing: Screen = role === "manager" ? "dashboard" : "home";
   const screen = route.screen && NAV[role].includes(route.screen) ? route.screen : landing;
@@ -54,7 +65,16 @@ export function App() {
     go(next === "manager" ? "dashboard" : "home");
   };
 
-  const roleSwitch = (
+  // Signed in: show who it is. No server: the demo switch between the two roles.
+  const roleSwitch = user ? (
+    <div className="flex items-center gap-2">
+      <span className="min-w-0 truncate text-sm"><span className="font-bold">{user.name}</span> <span className="text-muted">· {role === "manager" ? s.manager : s.shiftLead}</span></span>
+      <button type="button" onClick={() => void logout()} className="btn btn-outline whitespace-nowrap">
+        <LogOut className="h-4 w-4" />
+        {s.login.signOut}
+      </button>
+    </div>
+  ) : (
     <div className="flex gap-1 rounded-xl border border-line bg-page p-1">
       {(["shift", "manager"] as Role[]).map((r) => (
         <button key={r} type="button" aria-pressed={role === r} onClick={() => switchRole(r)} className={`btn flex-1 whitespace-nowrap ${role === r ? "btn-primary" : ""}`}>
@@ -121,7 +141,7 @@ export function App() {
         {screen === "dashboard" && <Dashboard />}
         {screen === "setup" && <Setup />}
         {screen === "alerts" && <Alerts />}
-        <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>
+        {!synced && <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>}
       </main>
 
       {/* Phone navigation */}

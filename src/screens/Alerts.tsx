@@ -36,7 +36,7 @@ export function Alerts() {
 }
 
 function AlertRow({ alert }: { alert: Alert }) {
-  const { data, dispatch, s, name, toast } = useStore();
+  const { data, dispatch, s, name, toast, role } = useStore();
   const [resolving, setResolving] = useState(false);
   const [note, setNote] = useState("");
   const tank = data.tanks.find((t) => t.id === alert.tankId)!;
@@ -67,9 +67,11 @@ function AlertRow({ alert }: { alert: Alert }) {
                 {s.alerts.ack}
               </button>
             )}
-            <button type="button" aria-expanded={resolving} onClick={() => setResolving(!resolving)} className="btn btn-primary">
-              {s.alerts.resolve}
-            </button>
+            {role === "manager" && (
+              <button type="button" aria-expanded={resolving} onClick={() => setResolving(!resolving)} className="btn btn-primary">
+                {s.alerts.resolve}
+              </button>
+            )}
           </div>
         )}
       </div>

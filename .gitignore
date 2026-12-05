@@ -3,3 +3,5 @@ dist
 .claude
 .env*
 *.log
+.wrangler
+.dev.vars
