@@ -20,6 +20,9 @@ const en = {
   },
   more: "More",
   close: "Close menu",
+  chem: "Chem",
+  chemShort: "Chem",
+  account: "Account menu",
   navShort: {
     home: "Home", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
@@ -161,6 +164,9 @@ const ar: Strings = {
   },
   more: "المزيد",
   close: "إغلاق القائمة",
+  chem: "الكيماويات",
+  chemShort: "الكيماويات",
+  account: "قائمة الحساب",
   navShort: {
     home: "الرئيسية", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
