@@ -95,7 +95,7 @@ function Shell() {
     <div className="min-h-screen sm:ps-20">
       {/* Sidebar (tablet and desktop) */}
       <aside className="fixed inset-y-0 start-0 z-50 hidden w-20 flex-col items-center gap-1 overflow-y-auto border-e border-line bg-surface py-3 sm:flex">
-        <div className="mb-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white">RW</div>
+        <img src="/logo.svg" alt={s.brand} className="mb-3 w-14 shrink-0" />
         <nav aria-label={s.navLabel} className="flex w-full flex-col gap-1 px-1.5">
           {TABS.map((t) => {
             const Icon = TAB_ICONS[t];
@@ -116,7 +116,7 @@ function Shell() {
       <header className="sticky top-0 z-40 border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white sm:hidden">RW</div>
+            <img src="/logo.svg" alt="" className="h-10 w-auto shrink-0 sm:hidden" />
             <div className="min-w-0">
               <div className="truncate font-extrabold sm:text-lg">{s.brand}</div>
               <div className="truncate text-xs text-muted">{s.siteName}</div>

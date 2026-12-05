@@ -21,7 +21,7 @@ export function Login() {
       <form className="card w-full max-w-sm space-y-4 p-6" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-crimson text-lg font-black text-white">RW</div>
+            <img src="/logo.svg" alt="" className="h-12 w-auto" />
             <div>
               <div className="font-extrabold">{s.brand}</div>
               <div className="text-xs text-muted">{s.siteName}</div>
