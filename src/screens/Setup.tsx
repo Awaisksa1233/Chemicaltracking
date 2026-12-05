@@ -5,11 +5,12 @@ import { PROGRAMS } from "../data/mock";
 import { freshData } from "../data/repository";
 import { MAX_TANK_L, round } from "../domain/calc";
 import { useStore } from "../store";
+import { Users } from "./Users";
 
-type Tab = "chemicals" | "programs" | "pumps";
+type Tab = "chemicals" | "programs" | "pumps" | "users";
 
 export function Setup() {
-  const { dispatch, s } = useStore();
+  const { dispatch, s, synced } = useStore();
   const [tab, setTab] = useState<Tab>("chemicals");
 
   const reset = () => {
@@ -19,10 +20,12 @@ export function Setup() {
   return (
     <div className="space-y-5">
       <PageHeader title={s.setup.title} subtitle={s.setup.subtitle}>
-        <button type="button" onClick={reset} className="btn btn-outline">
-          <RotateCcw className="h-4 w-4" />
-          {s.setup.reset}
-        </button>
+        {!synced && (
+          <button type="button" onClick={reset} className="btn btn-outline">
+            <RotateCcw className="h-4 w-4" />
+            {s.setup.reset}
+          </button>
+        )}
       </PageHeader>
       <Segmented
         value={tab}
@@ -31,11 +34,13 @@ export function Setup() {
           { value: "chemicals", label: s.setup.tabChemicals },
           { value: "programs", label: s.setup.tabPrograms },
           { value: "pumps", label: s.setup.tabPumps },
+          ...(synced ? [{ value: "users" as const, label: s.users.tab }] : []),
         ]}
       />
       {tab === "chemicals" && <Chemicals />}
       {tab === "programs" && <Programs />}
       {tab === "pumps" && <Pumps />}
+      {tab === "users" && <Users />}
     </div>
   );
 }

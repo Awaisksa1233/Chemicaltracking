@@ -105,6 +105,19 @@ const en = {
     formulaToggle: "Calculation notes",
     formula: "Used = Opening + Refills − Closing. Usage score = Actual ÷ Expected (1.00 is on target). Burn rate = weighted usage score of the last 3 cycles × current program mix. Reorder by = Today + Days left − Lead time − Safety days.",
   },
+  login: {
+    title: "Sign in", username: "Username", password: "Password", submit: "Sign In",
+    wrong: "Wrong username or password.", locked: "Too many attempts. Try again in a few minutes.",
+    unavailable: "Could not reach the server. Try again.", signOut: "Sign Out", checking: "Loading…",
+  },
+  users: {
+    tab: "Users", title: "People who can sign in",
+    hint: "Shift Leads record readings, refills and car counts. Managers can also change setup and resolve alerts.",
+    name: "Name", username: "Username", role: "Role", password: "Password", passwordHint: "At least 8 characters",
+    add: "Add Person", resetPassword: "New Password", remove: "Remove", you: "(you)",
+    removeConfirm: "Remove {name}? They will be signed out.", resetDone: "Password changed for {name}.",
+    added: "Added {name}.", removed: "Removed {name}.", failed: "Could not complete that.",
+  },
   setup: {
     title: "Manager Setup",
     subtitle: "Chemicals, tank capacity, program assignments and pump calibration.",
@@ -239,6 +252,19 @@ const ar: Strings = {
     today: "اليوم", d7: "7 أيام", d30: "30 يوماً", program: "البرنامج", cars: "السيارات",
     formulaToggle: "معادلات الحساب",
     formula: "المستهلك = الافتتاح + التعبئة − الإغلاق. مؤشر الاستهلاك = الفعلي ÷ المتوقع (1.00 هو المستهدف). معدل السحب = المتوسط المرجح للمؤشر لآخر 3 دورات × مزيج البرامج الحالي. إعادة الطلب = اليوم + الأيام المتبقية − مدة التوريد − أيام الأمان.",
+  },
+  login: {
+    title: "تسجيل الدخول", username: "اسم المستخدم", password: "كلمة المرور", submit: "دخول",
+    wrong: "اسم المستخدم أو كلمة المرور غير صحيحة.", locked: "محاولات كثيرة. حاول مرة أخرى بعد دقائق.",
+    unavailable: "تعذّر الوصول إلى الخادم. حاول مرة أخرى.", signOut: "تسجيل الخروج", checking: "جارٍ التحميل…",
+  },
+  users: {
+    tab: "المستخدمون", title: "الأشخاص المصرّح لهم بالدخول",
+    hint: "قائد الوردية يسجّل القراءات والتعبئة وعدد السيارات. المدير يغيّر الإعدادات ويغلق التنبيهات أيضًا.",
+    name: "الاسم", username: "اسم المستخدم", role: "الدور", password: "كلمة المرور", passwordHint: "8 أحرف على الأقل",
+    add: "إضافة شخص", resetPassword: "كلمة مرور جديدة", remove: "إزالة", you: "(أنت)",
+    removeConfirm: "إزالة {name}؟ سيتم تسجيل خروجه.", resetDone: "تم تغيير كلمة مرور {name}.",
+    added: "تمت إضافة {name}.", removed: "تمت إزالة {name}.", failed: "تعذّر إكمال ذلك.",
   },
   setup: {
     title: "إعدادات المدير",

@@ -6,20 +6,10 @@
 import { createMockData } from "../../src/data/mock";
 import { reducer, type Action } from "../../src/domain/reducer";
 import type { Data } from "../../src/types";
+import type { User } from "./auth";
+import type { D1Like } from "./db";
 
-/** The small part of Cloudflare D1 used here. */
-export interface D1Like {
-  prepare(sql: string): {
-    bind(...values: unknown[]): {
-      first<T>(): Promise<T | null>;
-      run(): Promise<{ meta: { changes: number } }>;
-    };
-  };
-}
-
-export interface Env {
-  DB: D1Like;
-}
+export type { D1Like, Env } from "./db";
 
 export interface Snapshot {
   version: number;
@@ -52,9 +42,11 @@ export async function readSnapshot(db: D1Like): Promise<Snapshot> {
 }
 
 /** Applies one action and saves it. Retries if someone else saved in between. */
-export async function applyAction(db: D1Like, action: Action): Promise<Snapshot> {
+export async function applyAction(db: D1Like, action: Action, user?: User): Promise<Snapshot> {
   // A client may not supply data: "replace" always means "reset to the demo data".
-  const safe: Action = action.type === "replace" ? { type: "replace", data: createMockData() } : action;
+  let safe: Action = action.type === "replace" ? { type: "replace", data: createMockData() } : action;
+  // The record shows who really did the refill, not whatever name the client typed.
+  if (safe.type === "refill" && user) safe = { ...safe, by: user.name };
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     const current = await readSnapshot(db);
     const next = reducer(current.data, safe);

@@ -1,0 +1,18 @@
+import { fail, ok, readJson, requireUser } from "../../_lib/http";
+import type { Env } from "../../_lib/db";
+import { checkNewUser, createUser, listUsers } from "../../_lib/users";
+
+export const onRequestGet = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
+  const auth = await requireUser(request, env, "manager");
+  return "response" in auth ? auth.response : ok({ users: await listUsers(env.DB) });
+};
+
+export const onRequestPost = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
+  const auth = await requireUser(request, env, "manager");
+  if ("response" in auth) return auth.response;
+  const body = await readJson(request);
+  const problem = body ? checkNewUser(body) : "Body must be JSON";
+  if (problem) return fail(problem, 400);
+  const created = await createUser(env.DB, body!);
+  return created === "exists" ? fail("That username is taken", 409) : ok({ user: created });
+};

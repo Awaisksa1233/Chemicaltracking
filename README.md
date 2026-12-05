@@ -34,7 +34,20 @@ npm run db:migrate:remote            # production database
 
 In Cloudflare Pages, add a D1 binding named `DB` to the project (Settings → Bindings).
 
-Not done yet: login and roles (the API accepts any action from anyone), photos are still stored inside the data row (D1 rows are limited to about 1 MB, so move them to R2 before real use), and "today" is still fixed at 2026-12-01.
+### Login and roles
+
+With a server, everyone signs in (username + password, session cookie). Without one, the demo role switch is used.
+
+- **Shift Lead**: readings, refills, car counts, acknowledge alerts.
+- **Manager**: all of that, plus Setup (chemicals, tanks, programs, pump calibration), resolving alerts and managing users (Setup → Users).
+
+The server enforces this (`src/domain/permissions.ts`); hiding screens in the UI is only a convenience. Refills are recorded under the signed-in person's name.
+
+First manager: set a secret `ADMIN_PASSWORD` (Pages → Settings → Variables and Secrets; locally put `ADMIN_PASSWORD=...` in `.dev.vars`). The first sign-in as `admin` with that password creates the account; change the password afterwards in Setup → Users. The secret is ignored once any user exists. Run `npm run db:migrate:remote` again to add the user tables.
+
+Passwords are stored as salted PBKDF2 hashes, sessions last 14 days, and an account locks for 5 minutes after 5 wrong passwords.
+
+Not done yet: photos are still stored inside the data row (D1 rows are limited to about 1 MB, so move them to R2 before real use), there is no self-service password change or "forgot password" (a manager resets it), and "today" is still fixed at 2026-12-01.
 
 ## Limits of the mock version
 
@@ -52,4 +65,4 @@ Connect this repository in Cloudflare (Workers & Pages) and use:
 
 No environment variables or redirect rules are needed. The site is served over https, which the live camera requires.
 
-There is no login: anyone with the address can open the app.
+Set `ADMIN_PASSWORD` as a secret before first use (see Login and roles).

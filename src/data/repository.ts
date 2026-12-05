@@ -4,7 +4,7 @@
  * (for example plain `npm run dev`).
  */
 import type { Action } from "../domain/reducer";
-import type { Data } from "../types";
+import type { Data, Role } from "../types";
 import { createMockData } from "./mock";
 
 const KEY = "rw-chem-data-v4";
@@ -32,27 +32,43 @@ export function saveData(data: Data): boolean {
 
 export const freshData = createMockData;
 
-/** Why a server call failed: no server at all (stay local) or the server said no. */
-export type RemoteResult = { ok: true; data: Data } | { ok: false; reachable: boolean };
+export interface Account {
+  id: number;
+  username: string;
+  name: string;
+  role: Role;
+}
 
-async function call(path: string, init?: RequestInit): Promise<RemoteResult> {
+/** `none`: no server behind this address (stay local). Otherwise the server answered. */
+export type ApiResult<T> = { kind: "none" } | { kind: "reply"; ok: boolean; status: number; body: T & { error?: string } };
+
+export async function api<T = unknown>(path: string, method = "GET", payload?: unknown): Promise<ApiResult<T>> {
   try {
-    const res = await fetch(path, init);
-    // No Functions behind this address (Vite dev server answers with HTML or 404).
-    if (!res.headers.get("content-type")?.includes("application/json")) return { ok: false, reachable: false };
-    if (!res.ok) return { ok: false, reachable: true };
-    const body = (await res.json()) as { data: Data };
-    return { ok: true, data: body.data };
+    const res = await fetch(path, {
+      method,
+      headers: payload === undefined ? undefined : { "content-type": "application/json" },
+      body: payload === undefined ? undefined : JSON.stringify(payload),
+    });
+    // Vite's dev server answers unknown paths with HTML; that means there is no API.
+    if (!res.headers.get("content-type")?.includes("application/json")) return { kind: "none" };
+    return { kind: "reply", ok: res.ok, status: res.status, body: await res.json() };
   } catch {
-    return { ok: false, reachable: false };
+    return { kind: "none" };
   }
 }
 
-export const fetchRemote = () => call("/api/data");
+export type RemoteResult = { ok: true; data: Data } | { ok: false; status: number };
 
-export const sendAction = (action: Action) =>
-  call("/api/action", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(action),
-  });
+async function snapshot(path: string, method?: string, payload?: unknown): Promise<RemoteResult> {
+  const r = await api<{ data: Data }>(path, method, payload);
+  if (r.kind === "none") return { ok: false, status: 0 };
+  return r.ok ? { ok: true, data: r.body.data } : { ok: false, status: r.status };
+}
+
+export const fetchRemote = () => snapshot("/api/data");
+export const sendAction = (action: Action) => snapshot("/api/action", "POST", action);
+
+/** Browser copy of the data is only for local mode; drop it once a server is in charge. */
+export const clearCache = () => {
+  try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+};
