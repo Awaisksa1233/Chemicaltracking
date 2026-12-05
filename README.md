@@ -17,8 +17,6 @@ npm run build   # type check and production build into dist/
 - `src/screens/` — one file per screen
 - `src/i18n.ts` — all text in English and Arabic
 
-`rush_wash_chemical_app.html` is the original single-file prototype, kept for reference.
-
 ## Limits of the mock version
 
 - "Today" is fixed at 2026-12-01.

@@ -1,5 +1,5 @@
 import {
-  Bell, Car, Droplet, Home as HomeIcon, Languages, Layers, LayoutDashboard, LineChart, Menu, Moon, Ruler,
+  Bell, Car, Droplet, Home as HomeIcon, Languages, LayoutDashboard, LineChart, Menu, Moon, Ruler,
   SlidersHorizontal, Sun, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -12,19 +12,18 @@ import { Home } from "./screens/Home";
 import { Readings } from "./screens/Readings";
 import { Refill } from "./screens/Refill";
 import { Setup } from "./screens/Setup";
-import { UiKit } from "./screens/UiKit";
 import { useStore } from "./store";
 import type { Role } from "./types";
 
 const ICONS: Record<Screen, LucideIcon> = {
   home: HomeIcon, readings: Ruler, refill: Droplet, cars: Car, detail: LineChart,
-  dashboard: LayoutDashboard, setup: SlidersHorizontal, alerts: Bell, uikit: Layers,
+  dashboard: LayoutDashboard, setup: SlidersHorizontal, alerts: Bell,
 };
 
 // The role switch is a demo control, not security; real permissions belong to the backend.
 const NAV: Record<Role, Screen[]> = {
   shift: ["home", "readings", "refill", "cars", "detail", "alerts"],
-  manager: ["dashboard", "home", "readings", "refill", "cars", "detail", "alerts", "setup", "uikit"],
+  manager: ["dashboard", "home", "readings", "refill", "cars", "detail", "alerts", "setup"],
 };
 
 /** Tabs on the phone's bottom bar; the rest sit under "More". */
@@ -122,7 +121,6 @@ export function App() {
         {screen === "dashboard" && <Dashboard />}
         {screen === "setup" && <Setup />}
         {screen === "alerts" && <Alerts />}
-        {screen === "uikit" && <UiKit />}
         <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>
       </main>
 

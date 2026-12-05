@@ -83,7 +83,7 @@ describe("actions", () => {
     const data = createMockData();
     const id = data.alerts.find((a) => a.type === "critical")!.id;
     const resolved = reducer(data, { type: "resolveAlert", id, note: "ordered" });
-    const again = reducer(resolved, { type: "addPumpLog", pump: "x", seconds: 30, litres: 1 });
+    const again = reducer(resolved, { type: "saveReadings", shift: "opening", values: {} });
     expect(again.alerts.find((a) => a.id === id)).toMatchObject({ status: "resolved", note: "ordered" });
   });
   it("forecasts the near-empty tank as urgent", () => {

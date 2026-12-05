@@ -86,14 +86,6 @@ export interface Alert {
   auto?: boolean;
 }
 
-export interface PumpLog {
-  id: string;
-  date: string;
-  pump: string;
-  seconds: number;
-  litres: number;
-}
-
 export interface Data {
   today: string;
   chemicals: Chemical[];
@@ -102,5 +94,4 @@ export interface Data {
   readings: Reading[];
   carDays: CarDay[];
   alerts: Alert[];
-  pumpLogs: PumpLog[];
 }
