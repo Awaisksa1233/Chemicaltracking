@@ -1,142 +1,97 @@
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Droplet, ListTodo, Sunrise, Sunset } from "lucide-react";
-import { Pill, StatusBadge } from "../components/ui";
-import { PROGRAMS } from "../data/mock";
+import { AlertTriangle, Beaker, CheckCircle2, ClipboardCheck, ListTodo, Package, Wrench, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Pill } from "../components/ui";
 import { useOps } from "../data/ops";
 import { isOverdue, type Task } from "../domain/ops";
-import { tankMetrics, totalCars } from "../domain/calc";
-import { go } from "../router";
+import { tankMetrics } from "../domain/calc";
+import { go, type Screen } from "../router";
 import { useStore } from "../store";
-import type { Shift } from "../types";
 
-export const BAR_COLOR = { ok: "bg-ok", low: "bg-amber-500", critical: "bg-crit" };
+const MODULES: { id: Screen; key: "tasks" | "checklists" | "issues" | "supplies" | "chem"; Icon: LucideIcon }[] = [
+  { id: "tasks", key: "tasks", Icon: ListTodo },
+  { id: "checklists", key: "checklists", Icon: ClipboardCheck },
+  { id: "issues", key: "issues", Icon: Wrench },
+  { id: "supplies", key: "supplies", Icon: Package },
+  { id: "tanks", key: "chem", Icon: Beaker },
+];
 
+/** The landing page: a greeting, what needs attention, and a door to each part of the app. */
 export function Home() {
-  const { data, s, lang, name, synced } = useStore();
-  const today = data.carDays.find((d) => d.date === data.today)!;
-  const Chevron = lang === "ar" ? ChevronLeft : ChevronRight;
+  const { data, s, user, role, synced } = useStore();
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? s.hub.morning : hour < 18 ? s.hub.afternoon : s.hub.evening;
+  const first = user ? user.name.split(/\s+/)[0] : role === "manager" ? s.manager : s.shiftLead;
 
-  const done = (shift: Shift) =>
-    data.tanks.every((t) =>
-      data.readings.some((r) => r.tankId === t.id && r.date === data.today && r.shift === shift),
-    );
+  const today = data.carDays.find((d) => d.date === data.today);
+  const openAlerts = data.alerts.filter((a) => a.status === "open").length;
+  const lowTanks = data.tanks.filter((t) => tankMetrics(data, t).status !== "ok").length;
+  const missing = (["opening", "closing"] as const).reduce(
+    (n, shift) => n + (data.tanks.every((t) => data.readings.some((r) => r.tankId === t.id && r.date === data.today && r.shift === shift)) ? 0 : 1),
+    0,
+  );
 
-  const shiftButton = (shift: Shift) => {
-    const isDone = done(shift);
-    const Icon = isDone ? CheckCircle2 : shift === "opening" ? Sunrise : Sunset;
-    const label = shift === "opening"
-      ? isDone ? s.home.openingDone : s.home.logOpening
-      : isDone ? s.home.closingDone : s.home.logClosing;
-    const style = isDone
-      ? "border-2 border-ok bg-okbg text-ok"
-      : shift === "opening" ? "bg-crimson text-white" : "bg-ink text-white";
-    return (
-      <button type="button" onClick={() => go("readings", shift)} className={`btn rounded-2xl py-4 text-lg font-extrabold ${style}`}>
-        <Icon className="h-6 w-6" />
-        {label}
-      </button>
-    );
-  };
+  const [taskCount, setTaskCount] = useState({ mine: 0, late: 0 });
+
+  const items: { text: string; n?: number; tone: "crit" | "warn"; to: Screen; param?: string }[] = [];
+  if (taskCount.late > 0) items.push({ text: `${s.hub.myTasks} · ${s.hub.overdue}`, n: taskCount.late, tone: "crit", to: "tasks" });
+  else if (taskCount.mine > 0) items.push({ text: s.hub.myTasks, n: taskCount.mine, tone: "warn", to: "tasks" });
+  if (openAlerts > 0) items.push({ text: s.hub.openAlerts, n: openAlerts, tone: "crit", to: "alerts" });
+  if (lowTanks > 0) items.push({ text: s.hub.lowTanks, n: lowTanks, tone: "warn", to: "tanks" });
+  if (missing > 0) items.push({ text: s.hub.missing, n: missing, tone: "warn", to: "readings" });
+  if (today && !today.confirmed) items.push({ text: s.hub.unconfirmed, tone: "warn", to: "cars" });
 
   return (
-    <div className="space-y-5 text-lg">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {shiftButton("opening")}
-        {shiftButton("closing")}
-        <button type="button" onClick={() => go("refill")} className="btn rounded-2xl border-2 border-crimson bg-surface py-4 text-lg font-extrabold text-crimson">
-          <Droplet className="h-6 w-6" />
-          {s.home.logRefill}
-        </button>
-      </div>
+    <div className="space-y-6">
+      {synced && <TaskCounter onCount={setTaskCount} />}
+      <header>
+        <h1 className="text-2xl font-black sm:text-3xl">{hello}, {first}</h1>
+        <p className="text-base text-muted">{s.siteName}</p>
+      </header>
 
-      {synced && <MyTasks />}
-
-      <section className="card p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{s.home.carTitle}</h2>
-            <div className="mt-0.5 text-3xl font-black">
-              <span className="num">{totalCars(today.cars)}</span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Pill tone={today.confirmed ? "ok" : "warn"}>
-              {today.confirmed ? <Check className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
-              {today.confirmed ? s.home.confirmed : s.home.pending}
-            </Pill>
-            <button type="button" onClick={() => go("cars")} className="btn btn-primary">{s.home.confirmEdit}</button>
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-2.5 border-t border-line pt-3">
-          {PROGRAMS.map((p) => (
-            <div key={p.id} className="rounded-xl bg-page p-3">
-              <div className="truncate text-xs font-bold text-muted">{name(p)}</div>
-              <div className="num mt-0.5 text-xl font-black">{today.cars[p.id]}</div>
-            </div>
-          ))}
-        </div>
+      <section aria-labelledby="attn" className="card p-5">
+        <h2 id="attn" className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{s.hub.attention}</h2>
+        {items.length === 0 ? (
+          <p className="flex items-center gap-2 font-bold text-ok"><CheckCircle2 className="h-5 w-5" />{s.hub.allClear}</p>
+        ) : (
+          <ul className="space-y-2">
+            {items.map((i) => (
+              <li key={i.text}>
+                <button type="button" onClick={() => go(i.to)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-page p-3 text-start font-bold transition hover:shadow-md">
+                  <span className="flex items-center gap-2"><AlertTriangle className={`h-5 w-5 ${i.tone === "crit" ? "text-crit" : "text-amber-500"}`} />{i.text}</span>
+                  {i.n !== undefined && <Pill tone={i.tone}><span className="num">{i.n}</span></Pill>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section>
-        <h1 className="text-2xl font-black">{s.home.title}</h1>
-        <p className="mb-3 text-base text-muted">{s.home.subtitle}</p>
-        <div className="space-y-3">
-          {data.tanks.map((tank) => {
-            const m = tankMetrics(data, tank);
-            return (
-              <button key={tank.id} type="button" onClick={() => go("detail", tank.id)} className="card flex w-full flex-col gap-3 p-4 text-start transition hover:shadow-md sm:p-5">
-                <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`h-10 w-3 shrink-0 rounded-full ${BAR_COLOR[m.status]}`} />
-                    <div>
-                      <div className="text-xl font-extrabold">{name(m.chem)}</div>
-                      <div className="text-sm font-medium text-muted">
-                        {s.stage[m.chem.stage]}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <StatusBadge status={m.status} />
-                    <Chevron className="h-5 w-5 text-muted" />
-                  </div>
-                </div>
-                <div className="h-3.5 w-full overflow-hidden rounded-full bg-page">
-                  <div className={`h-full rounded-full ${BAR_COLOR[m.status]}`} style={{ width: `${Math.min(100, m.pct)}%` }} />
-                </div>
-                <div className="flex w-full items-center justify-between text-base font-bold">
-                  <span className="num">{m.pct}%</span>
-                  <span>
-                    <span className="num">{tank.currentLitres} L</span>{" "}
-                    <span className="text-sm font-normal text-muted">
-                      {s.home.of} <span className="num">{tank.capacity} L</span>
-                    </span>
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+      <section aria-labelledby="mods">
+        <h2 id="mods" className="mb-3 text-sm font-bold uppercase tracking-wider text-muted">{s.hub.modules}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {MODULES.map(({ id, key, Icon }) => (
+            <button key={key} type="button" onClick={() => go(id)} className="card flex items-center gap-4 p-5 text-start transition hover:shadow-md">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-crimson text-white"><Icon className="h-6 w-6" /></span>
+              <span>
+                <span className="block text-lg font-extrabold">{key === "chem" ? s.chem : s.nav[key]}</span>
+                <span className="block text-sm text-muted">{s.hub.desc[key]}</span>
+              </span>
+            </button>
+          ))}
         </div>
       </section>
     </div>
   );
 }
 
-/** Open tasks assigned to the signed-in person, with how many are overdue. */
-function MyTasks() {
-  const { s, user } = useStore();
+/** Renders nothing; reports how many open tasks are yours and how many are overdue (needs the server). */
+function TaskCounter({ onCount }: { onCount: (c: { mine: number; late: number }) => void }) {
+  const { user } = useStore();
   const { data } = useOps<{ today: string; tasks: Task[] }>("/api/ops/tasks");
-  if (!data) return null;
-  const mine = data.tasks.filter((t) => t.status !== "done" && t.assigneeId === user?.id);
-  const late = mine.filter((t) => isOverdue(t, data.today)).length;
-  return (
-    <button type="button" onClick={() => go("tasks")} className="card flex w-full flex-wrap items-center justify-between gap-3 p-5 text-start transition hover:shadow-md">
-      <div className="flex items-center gap-3">
-        <ListTodo className="h-6 w-6 text-crimson" />
-        <div>
-          <h2 className="text-sm font-bold uppercase tracking-wider text-muted">{s.ops.tasks.title}</h2>
-          <div className="text-2xl font-black"><span className="num">{mine.length}</span> <span className="text-base font-bold text-muted">{s.ops.tasks.mine}</span></div>
-        </div>
-      </div>
-      {late > 0 && <Pill tone="crit">{s.ops.tasks.overdueTag}: <span className="num">{late}</span></Pill>}
-    </button>
-  );
+  useEffect(() => {
+    if (!data) return;
+    const mine = data.tasks.filter((t) => t.status !== "done" && t.assigneeId === user?.id);
+    onCount({ mine: mine.length, late: mine.filter((t) => isOverdue(t, data.today)).length });
+  }, [data, user?.id, onCount]);
+  return null;
 }

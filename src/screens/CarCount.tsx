@@ -31,7 +31,7 @@ export function CarCount() {
     if (!valid) return;
     dispatch({ type: "saveCarDay", cars, note: note.trim(), photo });
     toast(s.cars.saved);
-    go("home");
+    go("tanks");
   };
 
   return (

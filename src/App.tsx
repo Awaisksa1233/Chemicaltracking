@@ -9,6 +9,7 @@ import { Checklists } from "./screens/Checklists";
 import { Dashboard } from "./screens/Dashboard";
 import { Detail } from "./screens/Detail";
 import { Home } from "./screens/Home";
+import { Tanks } from "./screens/Tanks";
 import { Issues } from "./screens/Issues";
 import { Login } from "./screens/Login";
 import { Readings } from "./screens/Readings";
@@ -29,8 +30,8 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
 // Screens that live under "Chem", shown as sub-tabs. With a server, the role comes from the signed-in
 // account and the server enforces it (src/domain/permissions.ts); without one, the demo switch picks it.
 const CHEM: Record<Role, Screen[]> = {
-  shift: ["readings", "refill", "cars", "detail", "alerts"],
-  manager: ["readings", "refill", "cars", "detail", "alerts", "setup"],
+  shift: ["tanks", "readings", "refill", "cars", "detail", "alerts"],
+  manager: ["tanks", "readings", "refill", "cars", "detail", "alerts", "setup"],
 };
 
 const tabOf = (screen: Screen): Tab =>
@@ -182,6 +183,7 @@ function Shell() {
             {role === "manager" && <div className="mt-8"><Dashboard /></div>}
           </>
         )}
+        {screen === "tanks" && <Tanks />}
         {screen === "readings" && (
           <Readings key={route.param ?? "opening"} shift={route.param === "closing" ? "closing" : "opening"} />
         )}

@@ -21,7 +21,7 @@ export function Detail({ tankId }: { tankId?: string }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => go("home")} className="btn btn-outline">
+          <button type="button" onClick={() => go("tanks")} className="btn btn-outline">
             <Back className="h-4 w-4" />
             {s.detail.back}
           </button>

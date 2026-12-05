@@ -14,7 +14,7 @@ const en = {
   mockNote: "Demo data — changes are saved in this browser only.",
   syncFailed: "Could not save to the server. Showing the latest saved data.",
   nav: {
-    home: "Home", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
+    home: "Home", tanks: "Tanks", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
     detail: "Tank Detail", dashboard: "Manager Dashboard", setup: "Setup", alerts: "Alerts",
     tasks: "To-Do", checklists: "Checklists", issues: "Issues", supplies: "Supplies",
   },
@@ -24,7 +24,7 @@ const en = {
   chemShort: "Chem",
   account: "Account menu",
   navShort: {
-    home: "Home", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
+    home: "Home", tanks: "Tanks", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
     tasks: "To-Do", checklists: "Lists", issues: "Issues", supplies: "Supplies",
   },
@@ -49,6 +49,18 @@ const en = {
     unavailable: "No camera is available. It needs a device with a camera, opened over https or localhost.", refills: "Refill photos",
     uploading: "Uploading photo…", uploadFailed: "Could not upload the photo. Check the connection and try again.",
     storageFull: "Browser storage is full — recent changes will be lost on reload.",
+  },
+  hub: {
+    morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening",
+    attention: "Needs attention", allClear: "All clear — nothing needs attention right now.",
+    openAlerts: "open tank alerts", missing: "readings still missing today", lowTanks: "tanks low or critical",
+    unconfirmed: "Today's car count is not confirmed", myTasks: "tasks assigned to you", overdue: "overdue",
+    modules: "Your workspace",
+    desc: {
+      tasks: "Your to-dos and assignments", checklists: "Opening, closing and routine checks",
+      issues: "Report and track equipment faults", supplies: "Request and follow supply orders",
+      chem: "Tanks, readings, refills and car counts",
+    },
   },
   home: {
     title: "Tunnel Chemical Tanks",
@@ -158,7 +170,7 @@ const ar: Strings = {
   mockNote: "بيانات تجريبية — تُحفظ التغييرات في هذا المتصفح فقط.",
   syncFailed: "تعذّر الحفظ على الخادم. يتم عرض آخر البيانات المحفوظة.",
   nav: {
-    home: "الرئيسية", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
+    home: "الرئيسية", tanks: "الخزانات", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
     detail: "تفاصيل الخزان", dashboard: "لوحة المدير", setup: "الإعدادات", alerts: "التنبيهات",
     tasks: "المهام", checklists: "قوائم المراجعة", issues: "الأعطال", supplies: "المستلزمات",
   },
@@ -168,7 +180,7 @@ const ar: Strings = {
   chemShort: "الكيماويات",
   account: "قائمة الحساب",
   navShort: {
-    home: "الرئيسية", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
+    home: "الرئيسية", tanks: "الخزانات", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
     tasks: "المهام", checklists: "القوائم", issues: "الأعطال", supplies: "المستلزمات",
   },
@@ -193,6 +205,18 @@ const ar: Strings = {
     unavailable: "لا تتوفر كاميرا. يلزم جهاز بكاميرا وفتح التطبيق عبر https أو localhost.", refills: "صور التعبئة",
     uploading: "جارٍ رفع الصورة…", uploadFailed: "تعذر رفع الصورة. تحقق من الاتصال وأعد المحاولة.",
     storageFull: "مساحة التخزين في المتصفح ممتلئة — ستُفقد التغييرات الأخيرة عند إعادة التحميل.",
+  },
+  hub: {
+    morning: "صباح الخير", afternoon: "مساء الخير", evening: "مساء الخير",
+    attention: "يحتاج إلى انتباه", allClear: "كل شيء على ما يرام — لا شيء يحتاج إلى انتباه الآن.",
+    openAlerts: "تنبيهات مفتوحة للخزانات", missing: "قراءات ما زالت ناقصة اليوم", lowTanks: "خزانات منخفضة أو حرجة",
+    unconfirmed: "عدد السيارات اليوم غير مؤكد", myTasks: "مهام مسندة إليك", overdue: "متأخرة",
+    modules: "مساحة عملك",
+    desc: {
+      tasks: "مهامك وتكليفاتك", checklists: "فحوصات الافتتاح والإغلاق والفحوصات الدورية",
+      issues: "الإبلاغ عن أعطال المعدات ومتابعتها", supplies: "طلب المستلزمات ومتابعة الطلبات",
+      chem: "الخزانات والقراءات والتعبئة وعدد السيارات",
+    },
   },
   home: {
     title: "خزانات المواد الكيميائية",
