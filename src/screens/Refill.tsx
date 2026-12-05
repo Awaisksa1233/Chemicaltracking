@@ -66,7 +66,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         </div>
         <div>
           <label className="label" htmlFor="rf-litres">{s.refill.litres}</label>
-          <input id="rf-litres" type="number" inputMode="decimal" step="any" min="0" value={litres} onChange={(e) => setLitres(e.target.value)} className="field num text-2xl font-black" />
+          <input id="rf-litres" type="number" inputMode="decimal" step="any" min="0" value={litres} onChange={(e) => { setLitres(e.target.value); setError(""); }} className="field num text-2xl font-black" />
           <div className="mt-2 flex items-center justify-between gap-2 text-sm font-bold text-muted">
             <span>{s.refill.room}: <span className="num">{room} L</span></span>
             <button type="button" onClick={() => setLitres(String(room))} className="btn btn-outline">{s.refill.fill}</button>
@@ -75,7 +75,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         {allPrograms ? (
         <div>
           <label className="label" htmlFor="rf-total">{s.refill.carsSince}</label>
-          <input id="rf-total" type="number" inputMode="numeric" min="0" step="1" value={total} onChange={(e) => setTotal(e.target.value)} className="field num text-2xl font-black" />
+          <input id="rf-total" type="number" inputMode="numeric" min="0" step="1" value={total} onChange={(e) => { setTotal(e.target.value); setError(""); }} className="field num text-2xl font-black" />
           <div className="mt-2 text-sm font-bold text-muted">{s.refill.recorded}: <span className="num">{totalCars(recorded)}</span></div>
         </div>
         ) : (
@@ -93,7 +93,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
                 </span>
               </label>
               <input id={`rf-cars-${p.id}`} type="number" inputMode="numeric" min="0" step="1" value={cars[p.id]}
-                onChange={(e) => setCars({ ...cars, [p.id]: e.target.value })}
+                onChange={(e) => { setCars({ ...cars, [p.id]: e.target.value }); setError(""); }}
                 className="field num w-32 text-center text-xl font-black" />
             </div>
           ))}
