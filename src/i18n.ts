@@ -10,6 +10,7 @@ const en = {
   otherLang: "العربية",
   toggleTheme: "Toggle theme",
   mockNote: "Demo data — changes are saved in this browser only.",
+  syncFailed: "Could not save to the server. Showing the latest saved data.",
   nav: {
     home: "Home", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
     detail: "Tank Detail", dashboard: "Manager Dashboard", setup: "Setup", alerts: "Alerts",
@@ -144,6 +145,7 @@ const ar: Strings = {
   otherLang: "English",
   toggleTheme: "تبديل المظهر",
   mockNote: "بيانات تجريبية — تُحفظ التغييرات في هذا المتصفح فقط.",
+  syncFailed: "تعذّر الحفظ على الخادم. يتم عرض آخر البيانات المحفوظة.",
   nav: {
     home: "الرئيسية", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
     detail: "تفاصيل الخزان", dashboard: "لوحة المدير", setup: "الإعدادات", alerts: "التنبيهات",

@@ -34,7 +34,7 @@ const BOTTOM: Record<Role, Screen[]> = {
 };
 
 export function App() {
-  const { data, s, lang, setLang, dark, setDark, role, setRole } = useStore();
+  const { data, s, lang, setLang, dark, setDark, role, setRole, synced } = useStore();
   const route = useRoute();
   const landing: Screen = role === "manager" ? "dashboard" : "home";
   const screen = route.screen && NAV[role].includes(route.screen) ? route.screen : landing;
@@ -123,7 +123,7 @@ export function App() {
         {screen === "setup" && <Setup />}
         {screen === "alerts" && <Alerts />}
         {screen === "uikit" && <UiKit />}
-        <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>
+        {!synced && <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>}
       </main>
 
       {/* Phone navigation */}

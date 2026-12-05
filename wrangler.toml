@@ -1,0 +1,11 @@
+name = "rush-wash-chemical-app"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "dist"
+
+# Create the database with `npx wrangler d1 create rush-wash`, paste its id below,
+# then run `npm run db:migrate` (local) or `npm run db:migrate:remote`.
+[[d1_databases]]
+binding = "DB"
+database_name = "rush-wash"
+database_id = "REPLACE_WITH_DATABASE_ID"
+migrations_dir = "migrations"
