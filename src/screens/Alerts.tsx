@@ -5,6 +5,7 @@ import type { OpsSummary } from "../domain/ops";
 import { go, type Screen } from "../router";
 import { alertText, useStore } from "../store";
 import type { Alert, AlertStatus } from "../types";
+import { canDo } from "../domain/permissions";
 
 type Filter = "all" | AlertStatus;
 
@@ -66,12 +67,12 @@ function AlertRow({ alert }: { alert: Alert }) {
         </div>
         {alert.status !== "resolved" && (
           <div className="flex flex-wrap items-center gap-2">
-            {alert.status === "open" && (
+            {alert.status === "open" && canDo(role, "ackAlert") && (
               <button type="button" onClick={() => dispatch({ type: "ackAlert", id: alert.id })} className="btn btn-outline">
                 {s.alerts.ack}
               </button>
             )}
-            {role === "manager" && (
+            {canDo(role, "resolveAlert") && (
               <button type="button" aria-expanded={resolving} onClick={() => setResolving(!resolving)} className="btn btn-primary">
                 {s.alerts.resolve}
               </button>

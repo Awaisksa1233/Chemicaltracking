@@ -6,6 +6,7 @@ import { send, useOps } from "../data/ops";
 import { isLow, nextStatus, siteTime, suggestedQty, type Supply, type SupplyMove, type SupplyOrder } from "../domain/ops";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
+import { canOps } from "../domain/permissions";
 
 interface SupplyData { supplies: Supply[]; moves: SupplyMove[]; low: number }
 
@@ -26,7 +27,7 @@ function Inner() {
   return (
     <div className="space-y-5">
       <PageHeader title={s.ops.supplies.title} subtitle={s.ops.supplies.subtitle}>
-        {role === "manager" && (
+        {canOps(role, "supplyEdit") && (
           <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="btn btn-primary">
             <Plus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.newItem}
           </button>
@@ -36,7 +37,7 @@ function Inner() {
       <div className="space-y-3">
         {!items.length && <div className="card p-6 text-center text-muted">{s.ops.supplies.none}</div>}
         {items.map((x) => <SupplyCard key={x.id} supply={x} onReload={reload} />)}
-        {role === "manager" && (
+        {canOps(role, "supplyEdit") && (
           <label className="flex items-center gap-2 text-sm font-bold text-muted">
             <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} className="h-5 w-5" />{s.ops.supplies.show}
           </label>
@@ -141,7 +142,7 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
           <input value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} placeholder={s.ops.supplies.reason} aria-label={s.ops.supplies.reason} className="field min-w-0 flex-1 text-sm font-normal" />
           <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(-1)} className="btn btn-outline"><Minus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.use}</button>
           <button type="button" disabled={busy || !(n > 0)} onClick={() => void adjust(1)} className="btn btn-outline"><Plus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.addStock}</button>
-          <button type="button" onClick={() => setOrder(order === undefined ? String(suggestedQty(x) || x.minQty || 1) : undefined)} className="btn btn-outline"><PackagePlus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.requestOrder}</button>
+          {canOps(role, "orderRequest") && <button type="button" onClick={() => setOrder(order === undefined ? String(suggestedQty(x) || x.minQty || 1) : undefined)} className="btn btn-outline"><PackagePlus className="h-4 w-4" aria-hidden="true" />{s.ops.supplies.requestOrder}</button>}
         </div>
       )}
       {order !== undefined && (
@@ -153,7 +154,7 @@ function SupplyCard({ supply: x, onReload }: { supply: Supply; onReload: () => P
           <button type="submit" disabled={busy || !(Number(order) > 0)} className="btn btn-primary">{s.ops.supplies.requestOrder}</button>
         </form>
       )}
-      {role === "manager" && (
+      {canOps(role, "supplyEdit") && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <label className="text-xs font-bold text-muted" htmlFor={`mn-${x.id}`}>{s.ops.supplies.minQty}</label>
           <MinInput id={`mn-${x.id}`} value={x.minQty} onCommit={(v) => void edit({ minQty: v })} />
@@ -174,7 +175,7 @@ function MinInput({ id, value, onCommit }: { id: string; value: number; onCommit
 function Orders({ orders, onReload }: { orders: SupplyOrder[]; onReload: () => Promise<void> }) {
   const { s, role, user, toast } = useStore();
   const { confirm } = useConfirm();
-  const manager = role === "manager";
+  const manager = canOps(role, "orderManage");
   const step = async (o: SupplyOrder) => {
     const r = await send(`/api/ops/supply-orders/${o.id}`, "PATCH", { status: nextStatus(o.status) });
     if (!r.ok) toast(r.error || s.ops.failed);

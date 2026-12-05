@@ -22,7 +22,7 @@ async function setup() {
   };
   const admin = await signIn("admin", "admin-pass-1");
   const created = await addUser({
-    request: post("/api/users", { username: "khalid", name: "Khalid", role: "shift", password: "shift-pass-1" }, admin.cookie), env,
+    request: post("/api/users", { username: "khalid", name: "Khalid", role: "team_leader", password: "shift-pass-1" }, admin.cookie), env,
   });
   expect(created.status).toBe(200);
   const shift = await signIn("khalid", "shift-pass-1");
@@ -38,7 +38,7 @@ describe("login", () => {
     expect(cookie).toMatch(/HttpOnly/);
     expect(cookie).toMatch(/Secure/);
     expect(cookie).toMatch(/SameSite=Lax/);
-    expect((await res.json() as { user: { role: string } }).user.role).toBe("manager");
+    expect((await res.json() as { user: { role: string } }).user.role).toBe("owner");
   });
 
   it("does nothing without ADMIN_PASSWORD, and rejects wrong passwords", async () => {
@@ -115,12 +115,33 @@ describe("user management", () => {
 
   it("validates new users and rejects duplicates", async () => {
     const { env, admin } = await setup();
-    const bad = await addUser({ request: post("/api/users", { username: "a", name: "A", role: "shift", password: "longenough" }, admin), env });
+    const bad = await addUser({ request: post("/api/users", { username: "a", name: "A", role: "team_leader", password: "longenough" }, admin), env });
     expect(bad.status).toBe(400);
-    const short = await addUser({ request: post("/api/users", { username: "sara", name: "Sara", role: "shift", password: "short" }, admin), env });
+    const short = await addUser({ request: post("/api/users", { username: "sara", name: "Sara", role: "team_leader", password: "short" }, admin), env });
     expect(short.status).toBe(400);
-    const dup = await addUser({ request: post("/api/users", { username: "KHALID", name: "K", role: "shift", password: "longenough" }, admin), env });
+    const dup = await addUser({ request: post("/api/users", { username: "KHALID", name: "K", role: "team_leader", password: "longenough" }, admin), env });
     expect(dup.status).toBe(409);
+  });
+
+  it("limits account management by role: only an Owner can create or remove an Owner", async () => {
+    const { env, admin, signIn } = await setup();
+    const make = (username: string, role: string, cookie: string) =>
+      addUser({ request: post("/api/users", { username, name: username, role, password: "longenough" }, cookie), env });
+    expect((await make("opsmgr", "operations_manager", admin)).status).toBe(200);
+    expect((await make("bizmgr", "business_manager", admin)).status).toBe(200);
+    expect((await make("crew1", "crew", admin)).status).toBe(200);
+    const ops = (await signIn("opsmgr", "longenough")).cookie;
+    const biz = (await signIn("bizmgr", "longenough")).cookie;
+    expect((await make("owner2", "owner", ops)).status).toBe(403);
+    expect((await make("owner2", "owner", admin)).status).toBe(200);
+    expect((await make("ops2", "operations_manager", biz)).status).toBe(403);
+    expect((await make("sup1", "supervisor", biz)).status).toBe(200);
+    const crew = (await signIn("crew1", "longenough")).cookie;
+    expect((await make("x1234", "crew", crew)).status).toBe(403);
+    const users = await (await listUsers({ request: get("/api/users", admin), env })).json() as { users: { id: number; username: string }[] };
+    const owner2 = users.users.find((u) => u.username === "owner2")!;
+    const res = await del({ request: new Request(URL_ + `/api/users/${owner2.id}`, { method: "DELETE", headers: { cookie: ops } }), env, params: { id: String(owner2.id) } });
+    expect(res.status).toBe(403);
   });
 
   it("a password reset signs that person out; removal deletes them; you cannot remove yourself", async () => {

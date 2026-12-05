@@ -26,9 +26,9 @@ export const onRequestGet = async ({ request, env }: Ctx): Promise<Response> => 
   return "response" in auth ? auth.response : ok({ orders: await list(env.DB) });
 };
 
-/** POST { supplyId, qty } — anyone can ask for more of something. */
+/** POST { supplyId, qty } — anyone but crew can ask for more of something. */
 export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env);
+  const auth = await requireUser(request, env, (r) => canOps(r, "orderRequest"));
   if ("response" in auth) return auth.response;
   const b = await readJson(request);
   const supplyId = posInt(b?.supplyId);

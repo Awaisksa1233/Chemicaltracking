@@ -1,4 +1,5 @@
 import { CHECKLIST_SHIFTS, type ChecklistShift, type Template, type TemplateItem } from "../../../src/domain/ops";
+import { canOps } from "../../../src/domain/permissions";
 import type { D1Like, Env } from "../../_lib/db";
 import { fail, ok, readJson, requireUser } from "../../_lib/http";
 import { nowIso, text } from "../../_lib/ops";
@@ -36,13 +37,13 @@ async function setItems(db: D1Like, templateId: number, items: TemplateItem[]) {
 }
 
 export const onRequestGet = async ({ request, env }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env, "manager");
+  const auth = await requireUser(request, env, (r) => canOps(r, "templateEdit"));
   return "response" in auth ? auth.response : ok({ templates: await list(env.DB) });
 };
 
 /** POST { name, shift, items: [{ text, requiresPhoto }] } */
 export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env, "manager");
+  const auth = await requireUser(request, env, (r) => canOps(r, "templateEdit"));
   if ("response" in auth) return auth.response;
   const b = await readJson(request);
   const name = text(b?.name, 80);
@@ -57,7 +58,7 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
 
 /** PATCH { name?, shift?, active?, items? } — items replace the old list. Past days keep their own wording. */
 export const onRequestPatch = async ({ request, env, params }: Ctx): Promise<Response> => {
-  const auth = await requireUser(request, env, "manager");
+  const auth = await requireUser(request, env, (r) => canOps(r, "templateEdit"));
   if ("response" in auth) return auth.response;
   const id = Number(params.id);
   if (!(await env.DB.prepare("SELECT id FROM checklist_templates WHERE id = ?").bind(id).first())) return fail("Not found", 404);

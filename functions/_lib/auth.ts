@@ -64,7 +64,7 @@ export async function userFromRequest(db: D1Like, request: Request): Promise<Use
   const token = tokenFrom(request);
   if (!token) return null;
   return db.prepare(
-    `SELECT u.id, u.username, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id
+    `SELECT u.id, u.username, u.name, u.tier AS role FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`,
   ).bind(await sha256(token), now()).first<User>();
 }

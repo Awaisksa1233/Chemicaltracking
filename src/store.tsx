@@ -3,6 +3,7 @@ import { api, clearCache, fetchRemote, loadData, saveData, sendAction, type Acco
 import { reducer, type Action } from "./domain/reducer";
 import { STRINGS, type Strings } from "./i18n";
 import type { Alert, Chemical, Data, Lang, Program, Role } from "./types";
+import { ROLES } from "./domain/permissions";
 
 /**
  * checking: asking the server; local: no server, demo mode (dev only); offline: the deployed server
@@ -63,7 +64,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const queue = useRef<Promise<void>>(Promise.resolve());
   const [lang, setLang] = usePref<Lang>("rw-lang", "en");
   const [theme, setTheme] = usePref<"light" | "dark">("rw-theme", "light");
-  const [localRole, setRole] = usePref<Role>("rw-role", "shift");
+  const [storedRole, setRole] = usePref<Role>("rw-role", "team_leader");
+  const localRole: Role = ROLES.includes(storedRole) ? storedRole : "team_leader"; // an old "shift"/"manager" value falls back
   const [message, setMessage] = useState<{ text: string; id: number } | null>(null);
   const role: Role = user ? user.role : localRole;
 
@@ -72,7 +74,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signedOut = useCallback(() => {
     online.current = false;
-    setRole("shift"); // forget any elevated local role once the session is over
+    setRole("team_leader"); // forget any elevated local role once the session is over
     setUser(null);
     setReady(false);
     setAuth("anon");

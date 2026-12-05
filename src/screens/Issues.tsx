@@ -11,6 +11,7 @@ import {
 import { go } from "../router";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
+import { canOps } from "../domain/permissions";
 
 type Filter = "open" | "mine" | "resolved" | "all";
 
@@ -114,7 +115,7 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
   const [note, setNote] = useState("");
   const [making, setMaking] = useState(false);
   const Chevron = expanded ? ChevronUp : ChevronDown;
-  const manager = role === "manager";
+  const manager = canOps(role, "issueResolve");
 
   const patch = async (body: Record<string, unknown>) => {
     const r = await send(`/api/ops/issues/${i.id}`, "PATCH", body);

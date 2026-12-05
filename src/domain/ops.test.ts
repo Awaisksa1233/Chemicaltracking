@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareTasks, isDate, isOverdue, type Task } from "./ops";
-import { canOps } from "./permissions";
+import { canDo, canManageRole, canOps } from "./permissions";
 
 const task = (p: Partial<Task>): Task => ({
   id: 1, title: "t", notes: "", priority: "normal", status: "open", dueDate: null, assigneeId: null, assigneeName: null,
@@ -31,8 +31,41 @@ describe("task rules", () => {
     expect(isDate("5/12/2026")).toBe(false);
   });
   it("manager-only operations are refused for shift leads", () => {
-    expect(canOps("shift", "taskDelete")).toBe(false);
-    expect(canOps("shift", "taskAssignOthers")).toBe(false);
-    expect(canOps("manager", "taskDelete")).toBe(true);
+    expect(canOps("team_leader", "taskDelete")).toBe(false);
+    expect(canOps("team_leader", "taskAssignOthers")).toBe(false);
+    expect(canOps("operations_manager", "taskDelete")).toBe(true);
+  });
+});
+
+describe("six-role permissions", () => {
+  const full = ["owner", "business_manager", "operations_manager"] as const;
+  it("gives the three full roles identical access", () => {
+    for (const r of full) {
+      expect(canOps(r, "taskDelete")).toBe(true);
+      expect(canDo(r, "resolveAlert")).toBe(true);
+      expect(canDo(r, "updateTank")).toBe(true);
+    }
+  });
+  it("lets supervisors assign tasks but not delete or resolve", () => {
+    expect(canOps("supervisor", "taskAssignOthers")).toBe(true);
+    expect(canOps("supervisor", "taskDelete")).toBe(false);
+    expect(canDo("supervisor", "resolveAlert")).toBe(false);
+    expect(canDo("supervisor", "refill")).toBe(true);
+  });
+  it("blocks crew from refills, acknowledging alerts and ordering, but not readings or car counts", () => {
+    expect(canDo("crew", "refill")).toBe(false);
+    expect(canDo("crew", "ackAlert")).toBe(false);
+    expect(canOps("crew", "orderRequest")).toBe(false);
+    expect(canDo("crew", "saveReadings")).toBe(true);
+    expect(canDo("crew", "saveCarDay")).toBe(true);
+    expect(canOps("team_leader", "orderRequest")).toBe(true);
+  });
+  it("limits who can manage which accounts", () => {
+    expect(canManageRole("owner", "owner")).toBe(true);
+    expect(canManageRole("operations_manager", "owner")).toBe(false);
+    expect(canManageRole("operations_manager", "business_manager")).toBe(true);
+    expect(canManageRole("business_manager", "operations_manager")).toBe(false);
+    expect(canManageRole("business_manager", "crew")).toBe(true);
+    expect(canManageRole("supervisor", "crew")).toBe(false);
   });
 });

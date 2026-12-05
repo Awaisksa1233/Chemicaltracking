@@ -8,6 +8,7 @@ import { send, usePeople, useOps, type Person } from "../data/ops";
 import { compareTasks, isOverdue, PRIORITIES, TASK_STATUSES, type Priority, type Task, type TaskStatus } from "../domain/ops";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
+import { canOps } from "../domain/permissions";
 
 type Filter = "mine" | "all" | "overdue" | "done";
 
@@ -62,7 +63,7 @@ function TasksInner() {
         {shown.map((t) => (
           <TaskCard key={t.id} task={t} today={data.today} people={people} expanded={open === t.id}
             onToggle={() => setOpen(open === t.id ? undefined : t.id)} onPatch={(b) => patch(t, b)} onReload={reload}
-            canDelete={role === "manager"} />
+            canDelete={canOps(role, "taskDelete")} />
         ))}
       </div>
     </div>
@@ -71,7 +72,7 @@ function TasksInner() {
 
 function NewTask({ people, onDone }: { people: Person[]; onDone: () => void }) {
   const { s, role, user, toast } = useStore();
-  const [form, setForm] = useState({ title: "", notes: "", priority: "normal" as Priority, dueDate: "", assigneeId: role === "manager" ? "" : String(user?.id ?? "") });
+  const [form, setForm] = useState({ title: "", notes: "", priority: "normal" as Priority, dueDate: "", assigneeId: canOps(role, "taskAssignOthers") ? "" : String(user?.id ?? "") });
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
@@ -111,7 +112,7 @@ function NewTask({ people, onDone }: { people: Person[]; onDone: () => void }) {
         <label className="label" htmlFor="nt-who">{s.ops.tasks.assignee}</label>
         <select id="nt-who" value={form.assigneeId} onChange={set("assigneeId")} className="field">
           <option value="">{s.ops.unassigned}</option>
-          {people.filter((p) => role === "manager" || p.id === user?.id).map((p) => <option key={p.id} value={p.id}>{p.id === user?.id ? `${p.name} (${s.ops.me})` : p.name}</option>)}
+          {people.filter((p) => canOps(role, "taskAssignOthers") || p.id === user?.id).map((p) => <option key={p.id} value={p.id}>{p.id === user?.id ? `${p.name} (${s.ops.me})` : p.name}</option>)}
         </select>
       </div>
       <button type="submit" disabled={busy || !form.title.trim()} className="btn btn-primary sm:col-span-2">{s.ops.tasks.create}</button>
@@ -174,8 +175,8 @@ function TaskCard({ task: t, today, people, expanded, onToggle, onPatch, onReloa
             <select id={`who-${t.id}`} value={t.assigneeId ?? ""} className="field sm:max-w-xs"
               onChange={(e) => void onPatch({ assigneeId: e.target.value ? Number(e.target.value) : null })}>
               <option value="">{s.ops.unassigned}</option>
-              {people.filter((p) => role === "manager" || p.id === user?.id || p.id === t.assigneeId)
-                .map((p) => <option key={p.id} value={p.id} disabled={role !== "manager" && p.id !== user?.id}>{p.id === user?.id ? `${p.name} (${s.ops.me})` : p.name}</option>)}
+              {people.filter((p) => canOps(role, "taskAssignOthers") || p.id === user?.id || p.id === t.assigneeId)
+                .map((p) => <option key={p.id} value={p.id} disabled={!canOps(role, "taskAssignOthers") && p.id !== user?.id}>{p.id === user?.id ? `${p.name} (${s.ops.me})` : p.name}</option>)}
             </select>
           </div>
           <PhotoStrip photos={t.photos} entityType="task" entityId={t.id} onChange={() => void onReload()} />

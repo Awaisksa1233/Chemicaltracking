@@ -18,13 +18,13 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 
 /** The signed-in user, or the response to send instead. */
 export async function requireUser(
-  request: Request, env: Env, role?: User["role"],
+  request: Request, env: Env, allow?: (role: User["role"]) => boolean,
 ): Promise<{ user: User } | { response: Response }> {
   if (request.method !== "GET" && request.headers.get("sec-fetch-site") === "cross-site") {
     return { response: fail("Cross-site request refused", 403) };
   }
   const user = await userFromRequest(env.DB, request);
   if (!user) return { response: fail("Sign in required", 401) };
-  if (role && user.role !== role) return { response: fail("Not allowed", 403) };
+  if (allow && !allow(user.role)) return { response: fail("Not allowed", 403) };
   return { user };
 }
