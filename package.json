@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "dev:api": "npm run build && wrangler pages dev dist",
+    "dev:api": "npm run build && wrangler dev",
     "db:migrate": "wrangler d1 migrations apply rush-wash --local",
     "db:migrate:remote": "wrangler d1 migrations apply rush-wash --remote"
   },
