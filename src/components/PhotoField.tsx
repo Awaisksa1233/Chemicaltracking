@@ -86,15 +86,35 @@ function LiveCamera({ onCapture, onClose }: { onCapture: (photo: string) => void
 }
 
 export function PhotoField({ value, onChange }: { value?: string; onChange: (photo?: string) => void }) {
-  const { s } = useStore();
+  const { s, synced } = useStore();
   const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  // With a server the photo is stored there and only its path is kept; without one it stays a data URL.
+  const keep = async (photo: string) => {
+    setOpen(false);
+    if (!synced) return onChange(photo);
+    setBusy(true);
+    setFailed(false);
+    try {
+      const blob = await (await fetch(photo)).blob();
+      const res = await fetch("/api/photo", { method: "POST", headers: { "content-type": blob.type }, body: blob });
+      if (!res.ok) throw new Error(String(res.status));
+      onChange(((await res.json()) as { url: string }).url);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <div className="space-y-2">
       <span className="label">{s.photo.label}</span>
       {value && <img src={value} alt={s.photo.alt} className="max-h-60 rounded-xl border border-line" />}
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setOpen(true)} className="btn btn-outline">
+        <button type="button" disabled={busy} onClick={() => setOpen(true)} className="btn btn-outline">
           <Camera className="h-4 w-4" />
           {value ? s.photo.replace : s.photo.add}
         </button>
@@ -105,13 +125,12 @@ export function PhotoField({ value, onChange }: { value?: string; onChange: (pho
           </button>
         )}
       </div>
+      {busy && <p role="status" className="text-sm font-bold text-muted">{s.photo.uploading}</p>}
+      {failed && <p role="alert" className="text-sm font-bold text-crit">{s.photo.uploadFailed}</p>}
       {open && (
         <LiveCamera
           onClose={() => setOpen(false)}
-          onCapture={(photo) => {
-            onChange(photo);
-            setOpen(false);
-          }}
+          onCapture={keep}
         />
       )}
     </div>

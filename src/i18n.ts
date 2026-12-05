@@ -40,6 +40,7 @@ const en = {
     camera: "Camera", capture: "Capture", cancel: "Cancel", starting: "Starting camera…",
     denied: "Camera access is blocked. Allow the camera for this site in your browser, then try again.",
     unavailable: "No camera is available. It needs a device with a camera, opened over https or localhost.", refills: "Refill photos",
+    uploading: "Uploading photo…", uploadFailed: "Could not upload the photo. Check the connection and try again.",
     storageFull: "Browser storage is full — recent changes will be lost on reload.",
   },
   home: {
@@ -176,6 +177,7 @@ const ar: Strings = {
     camera: "الكاميرا", capture: "التقاط", cancel: "إلغاء", starting: "جارٍ تشغيل الكاميرا…",
     denied: "الوصول إلى الكاميرا محظور. اسمح للموقع باستخدام الكاميرا ثم أعد المحاولة.",
     unavailable: "لا تتوفر كاميرا. يلزم جهاز بكاميرا وفتح التطبيق عبر https أو localhost.", refills: "صور التعبئة",
+    uploading: "جارٍ رفع الصورة…", uploadFailed: "تعذر رفع الصورة. تحقق من الاتصال وأعد المحاولة.",
     storageFull: "مساحة التخزين في المتصفح ممتلئة — ستُفقد التغييرات الأخيرة عند إعادة التحميل.",
   },
   home: {

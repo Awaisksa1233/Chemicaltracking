@@ -30,6 +30,8 @@ npm run dev:api            # build, then serve app + API on :8787
 npm run db:migrate:remote  # production database (already applied once)
 ```
 
+Photos from the camera are stored in the R2 bucket `rush-wash-photos` (binding `PHOTOS`) and only their path is kept in the site data. Create the bucket once with `npx wrangler r2 bucket create rush-wash-photos`. Any signed-in user can upload and read photos; files are served with `nosniff` and a sandbox policy. Without a server, photos stay in the browser as before.
+
 `wrangler.toml` serves `dist/` as static assets and runs the Worker only for `/api/*`. The D1 database is `rush-wash`. In the Cloudflare build settings leave the build command empty and use deploy command `npx wrangler deploy` (it builds first).
 
 ### Login and roles

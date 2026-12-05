@@ -7,6 +7,8 @@ import * as data from "../functions/api/data";
 import * as login from "../functions/api/login";
 import * as logout from "../functions/api/logout";
 import * as me from "../functions/api/me";
+import * as photoById from "../functions/api/photo/[id]";
+import * as photo from "../functions/api/photo/index";
 import * as userById from "../functions/api/users/[id]";
 import * as users from "../functions/api/users/index";
 import type { Env } from "../functions/_lib/db";
@@ -21,6 +23,8 @@ const ROUTES: [RegExp, Module][] = [
   [/^\/api\/login$/, login as Module],
   [/^\/api\/logout$/, logout as Module],
   [/^\/api\/me$/, me as Module],
+  [/^\/api\/photo$/, photo as Module],
+  [/^\/api\/photo\/([0-9a-f-]{36})$/, photoById as Module],
   [/^\/api\/users$/, users as Module],
   [/^\/api\/users\/(\d+)$/, userById as Module],
 ];
