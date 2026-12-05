@@ -1,4 +1,5 @@
 /** Getting a picture from the camera or the gallery up to the server. */
+import { SESSION_ENDED } from "../store";
 
 const MAX_SIDE = 1600;
 
@@ -18,6 +19,7 @@ export async function downscale(file: Blob): Promise<Blob> {
 /** Uploads a picture and returns the path it can be read from (/api/photo/<id>). */
 export async function uploadPhoto(blob: Blob): Promise<string> {
   const res = await fetch("/api/photo", { method: "POST", headers: { "content-type": blob.type || "image/jpeg" }, body: blob });
+  if (res.status === 401) window.dispatchEvent(new Event(SESSION_ENDED));
   if (!res.ok) throw new Error(String(res.status));
   return ((await res.json()) as { url: string }).url;
 }

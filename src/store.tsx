@@ -72,10 +72,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const signedOut = useCallback(() => {
     online.current = false;
+    setRole("shift"); // forget any elevated local role once the session is over
     setUser(null);
     setReady(false);
     setAuth("anon");
-  }, []);
+  }, [setRole]);
 
   /** Load the server's data for a signed-in person. */
   const enter = useCallback(async (account: Account): Promise<boolean> => {
