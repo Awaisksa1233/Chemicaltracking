@@ -10,8 +10,8 @@ export const isFull = (role: Role): boolean => FULL.includes(role);
 /** The legacy two-value `users.role` column: kept coarse for old rows and the SQLite CHECK on it. */
 export const legacyRole = (role: Role): "manager" | "shift" => (isFull(role) ? "manager" : "shift");
 
-/** Setup and resolving alerts are for the full-access roles. Crew do not refill or acknowledge alerts. */
-const FULL_ONLY: Action["type"][] = ["updateChemical", "toggleProgram", "updateTank", "resolveAlert", "replace"];
+/** Setup (including PLC starting counters) and resolving alerts are for the full-access roles. Crew do not refill or acknowledge alerts. */
+const FULL_ONLY: Action["type"][] = ["updateChemical", "toggleProgram", "updateTank", "setCounterStart", "resolveAlert", "replace"];
 const NOT_CREW: Action["type"][] = ["refill", "ackAlert"];
 
 export function canDo(role: Role, action: Action["type"]): boolean {

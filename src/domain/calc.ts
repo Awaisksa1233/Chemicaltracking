@@ -47,6 +47,18 @@ export function treatedCars(cars: ProgramCounts, chem: Chemical): ProgramCounts 
   };
 }
 
+/** A PLC reading: a whole, non-negative running count for every program. */
+export function isCounter(value: unknown): value is ProgramCounts {
+  const c = value as Partial<ProgramCounts> | null;
+  return !!c && PROGRAM_IDS.every((p) => Number.isSafeInteger(c[p]) && c[p]! >= 0);
+}
+
+/** Cars per program between two PLC readings, or null when a counter went down (the counters never do, so it is a typo). */
+export function counterCars(from: ProgramCounts, to: ProgramCounts): ProgramCounts | null {
+  if (PROGRAM_IDS.some((p) => to[p] < from[p])) return null;
+  return { p1: to.p1 - from.p1, p2: to.p2 - from.p2, p3: to.p3 - from.p3 };
+}
+
 /** Estimate a per-program split of `total` in the proportion of `mix`. The parts add up to `total`. */
 export function splitCars(total: number, mix: ProgramCounts): ProgramCounts {
   const sum = totalCars(mix);

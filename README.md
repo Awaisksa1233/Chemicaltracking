@@ -34,6 +34,15 @@ Photos from the camera are stored in the R2 bucket `rush-wash-photos` (binding `
 
 `wrangler.toml` serves `dist/` as static assets and runs the Worker only for `/api/*`. The D1 database is `rush-wash`. In the Cloudflare build settings leave the build command empty and use deploy command `npx wrangler deploy` (it builds first).
 
+### PLC car counters
+
+Refills use the tunnel PLC's car counters (a running total per wash program that never goes down) to know how many cars each cycle washed.
+
+- At a refill, type the three counters as the PLC shows them now. The cycle's cars for each program are the new counter minus the counter saved at that tank's last refill; programs that do not use the chemical count as 0. A counter lower than the last one is refused as a typo.
+- The new counters are saved as the start of the next cycle, so each refill only needs today's numbers.
+- A manager sets each tank's starting counters once in **Setup → PLC Counters** (also used to correct a mistake). Until a tank has them, its next refill asks for the cars by hand as before, and saves the counters for next time.
+- The daily car counts stay as they are: they drive the forecast and are shown next to the PLC figure as a cross-check.
+
 ### Login and roles
 
 With a server, everyone signs in (username + password, session cookie). Without one, the demo role switch is used.

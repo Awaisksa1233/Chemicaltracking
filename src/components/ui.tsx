@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`btn flex-1 whitespace-nowrap px-2 sm:px-4 ${value === o.value ? "btn-primary" : ""}`}
+          className={`btn flex-auto whitespace-nowrap px-2 sm:px-4 ${value === o.value ? "btn-primary" : ""}`}
         >
           {o.label}
         </button>

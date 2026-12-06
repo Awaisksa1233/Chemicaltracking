@@ -3,7 +3,7 @@ import { useState } from "react";
 import { PROGRAMS } from "../data/mock";
 import { PhotoField } from "../components/PhotoField";
 import { KBadge, PageHeader, Stat } from "../components/ui";
-import { carsSince, closedCycles, cycleStats, formatMl, kBand, openCycle, round, totalCars, treatedCars } from "../domain/calc";
+import { carsSince, closedCycles, counterCars, cycleStats, formatMl, kBand, openCycle, PROGRAM_IDS, round, totalCars, treatedCars } from "../domain/calc";
 import { useStore } from "../store";
 
 export function Refill({ tankId: initial }: { tankId?: string }) {
@@ -12,6 +12,8 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
   const [litres, setLitres] = useState("");
   const [cars, setCars] = useState({ p1: "", p2: "", p3: "" });
   const [total, setTotal] = useState("");
+  // PLC counters are for the whole tunnel, so they stay filled when switching tank or after a refill.
+  const [plc, setPlc] = useState({ p1: "", p2: "", p3: "" });
   const [photo, setPhoto] = useState<string>();
   const [by, setBy] = useState(user ? user.name : "");
   const [uploading, setUploading] = useState(false);
@@ -30,6 +32,14 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
   const stats = closed && cycleStats(closed);
   const treated = stats ? totalCars(treatedCars(stats.cars, chem)) : 0;
 
+  // With counters saved at the last refill, this cycle's cars are the difference; otherwise they are typed this once.
+  const start = cycle?.counterStart;
+  const plcFilled = PROGRAM_IDS.every((p) => isCount(plc[p]));
+  const plcNow = { p1: Number(plc.p1), p2: Number(plc.p2), p3: Number(plc.p3) };
+  const lower = start && plcFilled ? PROGRAM_IDS.find((p) => plcNow[p] < start[p]) : undefined;
+  const plcCars = start && plcFilled ? counterCars(start, plcNow) : null;
+  const plcTreated = plcCars ? treatedCars(plcCars, chem) : null;
+
   // Copies the daily car counts since the last refill into the form; the person can still change them.
   const fillRecorded = () => {
     setTotal(String(totalCars(recorded)));
@@ -42,12 +52,15 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
     const added = Number(litres);
     const problem = !(added > 0) ? s.refill.errLitres
       : added > room ? s.refill.errRoom
-      : !(allPrograms ? isCount(total) : programs.every((p) => isCount(cars[p.id]))) ? allPrograms ? s.refill.errTotal : s.refill.errCars
+      : !plcFilled ? s.refill.errPlc
+      : lower ? s.refill.errPlcLower.replace("{p}", name(PROGRAMS.find((p) => p.id === lower)!)).replace("{n}", String(plcNow[lower])).replace("{m}", String(start![lower]))
+      : !start && !(allPrograms ? isCount(total) : programs.every((p) => isCount(cars[p.id]))) ? allPrograms ? s.refill.errTotal : s.refill.errCars
       : !by.trim() ? s.refill.errBy
       : "";
     setError(problem);
     if (problem) return;
-    dispatch({ type: "refill", tankId, litres: added, cars: allPrograms ? Number(total) : { p1: Number(cars.p1), p2: Number(cars.p2), p3: Number(cars.p3) }, by: by.trim(), photo });
+    const typed = allPrograms ? Number(total) : { p1: Number(cars.p1), p2: Number(cars.p2), p3: Number(cars.p3) };
+    dispatch({ type: "refill", tankId, litres: added, cars: plcTreated ?? typed, by: by.trim(), photo, counter: plcNow });
     setPhoto(undefined);
     setLogged(tankId);
     setLitres("");
@@ -79,7 +92,41 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
             <button type="button" onClick={() => setLitres(String(room))} className="btn btn-outline">{s.refill.fill}</button>
           </div>
         </div>
-        {allPrograms ? (
+        <fieldset className="space-y-2">
+          <legend className="label">{s.refill.plcTitle}</legend>
+          <p className="text-sm text-muted">{s.refill.plcHint}</p>
+          {PROGRAMS.map((p) => {
+            const used = chem.programs[p.id];
+            return (
+              <div key={p.id} className="flex items-center justify-between gap-3">
+                <label htmlFor={`rf-plc-${p.id}`} className="flex min-w-0 items-center gap-2.5 font-extrabold">
+                  <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+                  <span className="min-w-0">
+                    {name(p)}
+                    <span className="block text-sm font-bold text-muted">
+                      {start && <>{s.refill.plcLast}: <span className="num">{start[p.id].toLocaleString("en-US")}</span></>}
+                      {start && " · "}
+                      {!used ? s.refill.plcUnused
+                        : plcTreated ? <span className="num text-ink">{s.refill.plcCars.replace("{n}", plcTreated[p.id].toLocaleString("en-US"))}</span>
+                        : null}
+                    </span>
+                  </span>
+                </label>
+                <input id={`rf-plc-${p.id}`} type="number" inputMode="numeric" min="0" step="1" value={plc[p.id]}
+                  onChange={(e) => { setPlc({ ...plc, [p.id]: e.target.value }); setError(""); }}
+                  className="field num w-40 shrink-0 text-center text-xl font-black" />
+              </div>
+            );
+          })}
+          {start && (
+            <div className="flex flex-wrap justify-between gap-2 rounded-xl bg-page p-3 text-sm font-bold">
+              <span>{s.refill.plcTotal}: <span className="num">{plcTreated ? totalCars(plcTreated).toLocaleString("en-US") : "—"}</span></span>
+              <span className="text-muted">{s.refill.recorded}: <span className="num">{totalCars(treatedCars(recorded, chem)).toLocaleString("en-US")}</span></span>
+            </div>
+          )}
+        </fieldset>
+        {!start && <p className="rounded-xl bg-warnbg p-3 text-sm font-bold text-warn">{s.refill.plcNoStart}</p>}
+        {!start && (allPrograms ? (
         <div>
           <label className="label" htmlFor="rf-total">{s.refill.carsSince}</label>
           <input id="rf-total" type="number" inputMode="numeric" min="0" step="1" value={total} onChange={(e) => { setTotal(e.target.value); setError(""); }} className="field num text-2xl font-black" />
@@ -111,7 +158,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
             <button type="button" onClick={fillRecorded} className="btn btn-outline text-sm">{s.refill.useRecorded}</button>
           </div>
         </fieldset>
-        )}
+        ))}
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <span className="label">{s.refill.date}</span>

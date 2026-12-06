@@ -50,6 +50,10 @@ export interface Cycle {
   expectedL?: number;
   /** Only a total was entered, so the per-program split in `cars` is an estimate. */
   totalOnly?: boolean;
+  /** PLC car counters (running totals per program) at the refill that started this cycle. */
+  counterStart?: ProgramCounts;
+  /** PLC car counters at the refill that closed this cycle; `cars` is the difference from `counterStart`. */
+  counterEnd?: ProgramCounts;
 }
 
 export interface Reading {

@@ -18,6 +18,7 @@ const T = { timeout: 8000 };
 const PHOTO = path.join(__dirname, 'photo.png');
 process.chdir(__dirname); require('fs').mkdirSync('shots', { recursive: true });
 const stamp = Date.now().toString().slice(-5);
+const fillPlc = async (p, v) => { for (const [i, id] of ['p1', 'p2', 'p3'].entries()) await p.locator('#rf-plc-' + id).fill(String(v[i])); };
 
 (async () => {
   const { b, ctx, p } = await start();
@@ -94,7 +95,10 @@ const stamp = Date.now().toString().slice(-5);
   await step(p, 'Refill: fill Red Fox to full with a photo', async () => {
     await p.goto(BASE + '/#/refill');
     await p.getByRole('button', { name: 'Fill to full' }).click();
+    // No PLC counters saved yet for this tank: the cars are typed once and today's counters are saved.
+    await p.getByText('No PLC counters were saved').waitFor(T);
     await p.getByRole('spinbutton', { name: 'Cars washed since last refill' }).fill('2510');
+    await fillPlc(p, [1000, 800, 600]);
     const litres = await p.getByRole('spinbutton', { name: 'Litres added (L)' }).inputValue();
     expect(Number(litres) === 22, 'fill to full = 22 L, got ' + litres);
     // Headless has no camera: the live-camera dialog must say so and close cleanly.
@@ -105,17 +109,20 @@ const stamp = Date.now().toString().slice(-5);
     await p.waitForTimeout(1000);
     await p.goto(BASE + '/#/tanks'); await p.reload();
     await p.getByRole('button', { name: /Red Fox .* 25 L of 25 L/ }).waitFor(T);
+    const d = JSON.parse((await api('/api/data')).body); const data = d.data ?? d;
+    const open = data.cycles.find(c => c.tankId === 't1' && !c.end);
+    expect(JSON.stringify(open.counterStart) === JSON.stringify({ p1: 1000, p2: 800, p3: 600 }), 'counters saved on new cycle: ' + JSON.stringify(open.counterStart));
   });
   await step(p, 'Refill: "Use daily counts" fills the car fields from the daily counts', async () => {
     await p.goto(BASE + '/#/refill');
-    for (const idx of [0, 1]) { // 0: all-program tank (one total), 1: Active Foam (per program)
+    for (const idx of [2, 1]) { // 2: Car Shampoo, all programs (one total); 1: Active Foam (per program)
       await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: idx });
       await p.getByRole('button', { name: 'Use daily counts' }).click();
       const fields = await p.locator('main input[id^=rf-cars-], main #rf-total').all();
       expect(fields.length > 0, 'car fields present');
       for (const f of fields) expect(/^\d+$/.test(await f.inputValue()), 'filled with a whole number, tank ' + idx);
     }
-    await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 0 });
+    await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 2 });
     await p.getByRole('button', { name: 'Use daily counts' }).click();
     const shown = (await p.locator('main').innerText()).match(/Daily counts show: (\d+)/);
     expect(shown && await p.locator('#rf-total').inputValue() === shown[1], 'total equals the daily counts figure');
@@ -125,10 +132,46 @@ const stamp = Date.now().toString().slice(-5);
     await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 1 }); // Active Foam 17/25
     await p.getByRole('spinbutton', { name: 'Litres added (L)' }).fill('50');
     for (const f of await p.locator('main input[id^=rf-cars-], main #rf-total').all()) await f.fill('100');
+    await fillPlc(p, [1000, 800, 600]);
     await p.getByRole('button', { name: 'Confirm Refill' }).click();
     await p.waitForTimeout(800);
     const d = JSON.parse((await api('/api/data')).body); const data = d.data ?? d;
     expect(!data.tanks.some(t => t.currentLitres > 25), 'no tank above capacity: ' + data.tanks.map(t => t.currentLitres));
+  });
+
+  await step(p, 'PLC: manager sets Microwax starting counters in Setup', async () => {
+    await p.goto(BASE + '/#/setup');
+    await p.getByRole('button', { name: 'PLC Counters', exact: true }).click();
+    await p.getByText('Not set').first().waitFor(T);
+    for (const [prog, v] of [['Fresh', 10000], ['Shiny', 5000], ['Nano', 2000]]) await p.getByLabel('Microwax ' + prog).fill(String(v));
+    await p.getByLabel('Microwax Nano').locator('xpath=ancestor::form').getByRole('button', { name: 'Save' }).click();
+    await p.waitForTimeout(1000); await p.reload();
+    await p.getByRole('button', { name: 'PLC Counters', exact: true }).click();
+    expect(await p.getByLabel('Microwax Shiny').inputValue() === '5000', 'saved after reload');
+  });
+  await step(p, 'PLC: a lower counter is refused with a clear message', async () => {
+    await p.goto(BASE + '/#/refill');
+    await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 3 }); // Microwax
+    expect(!(await p.locator('main input[id^=rf-cars-], main #rf-total').count()), 'no typed-cars fields when counters exist');
+    await p.getByRole('spinbutton', { name: 'Litres added (L)' }).fill('10');
+    await fillPlc(p, [10600, 4999, 2200]);
+    await p.getByRole('button', { name: 'Confirm Refill' }).click();
+    await p.getByRole('alert').filter({ hasText: 'Shiny: the PLC counter (4999) is lower than at the last refill (5000)' }).waitFor(T);
+  });
+  await step(p, 'PLC: refill uses the counter difference for programs that use the chemical', async () => {
+    await fillPlc(p, [10600, 5400, 2200]);
+    await p.getByText('Cars for this chemical (PLC): 600').waitFor(T); // Microwax is not used by Fresh: 400 + 200
+    await p.getByText('Not used by this chemical').waitFor(T);
+    await p.getByRole('button', { name: 'Confirm Refill' }).click();
+    await p.waitForTimeout(1000);
+    const d = JSON.parse((await api('/api/data')).body); const data = d.data ?? d;
+    const t = data.tanks.find(x => data.chemicals.find(c => c.id === x.chemId).nameEn === 'Microwax');
+    const closed = data.cycles.find(c => c.tankId === t.id && c.end && c.counterEnd);
+    const open = data.cycles.find(c => c.tankId === t.id && !c.end);
+    console.log('   closed cycle cars', JSON.stringify(closed.cars), 'next start', JSON.stringify(open.counterStart));
+    expect(JSON.stringify(closed.cars) === JSON.stringify({ p1: 0, p2: 400, p3: 200 }), 'cars from PLC difference');
+    expect(JSON.stringify(open.counterStart) === JSON.stringify({ p1: 10600, p2: 5400, p3: 2200 }), 'next cycle starts from new counters');
+    await p.getByText(/Refill logged|Cycle closed|Usage score/i).first().waitFor(T);
   });
 
   // ---------- Chem: detail ----------
@@ -399,6 +442,7 @@ const stamp = Date.now().toString().slice(-5);
       updateChemical: { type: 'updateChemical', id: data.chemicals[0].id, patch: { dose: 999 } },
       refill: { type: 'refill', tankId: data.tanks[1].id, litres: 1, cars: 1, by: 'x' },
       ackAlert: { type: 'ackAlert', id: data.alerts.find(a => a.status === 'open').id },
+      setCounterStart: { type: 'setCounterStart', tankId: data.tanks[0].id, counter: { p1: 1, p2: 1, p3: 1 } },
       resolveAlert: { type: 'resolveAlert', id: data.alerts.find(a => a.status === 'open').id, note: 'x' },
     };
     for (const [k, a] of Object.entries(probes)) {

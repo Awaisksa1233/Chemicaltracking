@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createMockData } from "../data/mock";
 import { carsSince, closedCycles, cycleStats, kBand, openCycle, tankMetrics } from "./calc";
 import { reducer, rollDay } from "./reducer";
+import { canDo } from "./permissions";
 
 describe("mock data", () => {
   const data = createMockData();
@@ -101,6 +102,50 @@ describe("actions", () => {
     expect(m.pct).toBeGreaterThanOrEqual(30);
     expect(m.reorderOffset!).toBeLessThanOrEqual(0);
     expect(m.status).toBe("low");
+  });
+});
+
+describe("PLC counters", () => {
+  const start = { p1: 10_000, p2: 5_000, p3: 2_000 };
+  const withStart = () => reducer(createMockData(), { type: "setCounterStart", tankId: "t4", counter: start });
+
+  it("a manager sets the starting reading on the tank's current cycle", () => {
+    expect(openCycle(withStart(), "t4")!.counterStart).toEqual(start);
+  });
+  it("refill uses the difference between the two readings, only for programs that use the chemical", () => {
+    // Microwax (t4) is not used by the first program; the typed cars are ignored when both readings exist.
+    const after = reducer(withStart(), {
+      type: "refill", tankId: "t4", litres: 10, cars: { p1: 1, p2: 1, p3: 1 }, by: "Test", counter: { p1: 10_600, p2: 5_400, p3: 2_200 },
+    });
+    const closed = closedCycles(after, "t4").at(-1)!;
+    expect(closed.cars).toEqual({ p1: 0, p2: 400, p3: 200 });
+    expect(closed).toMatchObject({ counterStart: start, counterEnd: { p1: 10_600, p2: 5_400, p3: 2_200 }, totalOnly: false });
+    expect(cycleStats(closed).expectedL).toBe(4.2);
+    // The new reading starts the next cycle.
+    expect(openCycle(after, "t4")!.counterStart).toEqual({ p1: 10_600, p2: 5_400, p3: 2_200 });
+  });
+  it("refuses a reading lower than the last one", () => {
+    const before = withStart();
+    const after = reducer(before, { type: "refill", tankId: "t4", litres: 10, cars: { p1: 0, p2: 0, p3: 0 }, by: "Test", counter: { p1: 10_600, p2: 4_999, p3: 2_200 } });
+    expect(after).toEqual(before);
+  });
+  it("refuses readings that are not whole, non-negative numbers", () => {
+    const before = withStart();
+    for (const counter of [{ p1: 1.5, p2: 6_000, p3: 3_000 }, { p1: -1, p2: 6_000, p3: 3_000 }, { p1: 11_000, p2: 6_000 }]) {
+      expect(reducer(before, { type: "refill", tankId: "t4", litres: 10, cars: { p1: 0, p2: 0, p3: 0 }, by: "T", counter: counter as never })).toEqual(before);
+      expect(openCycle(reducer(before, { type: "setCounterStart", tankId: "t4", counter: counter as never }), "t4")!.counterStart).toEqual(start);
+    }
+  });
+  it("without a starting reading, uses the typed cars and saves the reading for next time", () => {
+    const counter = { p1: 1_000, p2: 900, p3: 800 };
+    const after = reducer(createMockData(), { type: "refill", tankId: "t4", litres: 10, cars: { p1: 50, p2: 40, p3: 30 }, by: "T", counter });
+    expect(closedCycles(after, "t4").at(-1)!.cars).toEqual({ p1: 0, p2: 40, p3: 30 });
+    expect(openCycle(after, "t4")!.counterStart).toEqual(counter);
+  });
+  it("only full-access roles may set the starting reading", () => {
+    expect(canDo("operations_manager", "setCounterStart")).toBe(true);
+    expect(canDo("supervisor", "setCounterStart")).toBe(false);
+    expect(canDo("team_leader", "refill")).toBe(true);
   });
 });
 

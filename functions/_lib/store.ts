@@ -21,7 +21,7 @@ const MAX_RETRIES = 4;
 
 const ACTION_TYPES = [
   "saveReadings", "refill", "saveCarDay", "updateChemical", "toggleProgram",
-  "updateTank", "addPumpLog", "ackAlert", "resolveAlert", "replace",
+  "updateTank", "setCounterStart", "addPumpLog", "ackAlert", "resolveAlert", "replace",
 ] as const;
 
 export function isAction(value: unknown): value is Action {

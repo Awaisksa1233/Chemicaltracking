@@ -3,13 +3,14 @@ import { useState } from "react";
 import { NumberSetting, PageHeader, Segmented } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
 import { freshData } from "../data/repository";
-import { MAX_TANK_L, round } from "../domain/calc";
+import { isCounter, MAX_TANK_L, openCycle, PROGRAM_IDS, round } from "../domain/calc";
+import type { ProgramCounts, Tank } from "../types";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 import { ChecklistTemplates } from "./ChecklistTemplates";
 import { Users } from "./Users";
 
-type Tab = "chemicals" | "programs" | "checklists" | "users";
+type Tab = "chemicals" | "programs" | "counters" | "checklists" | "users";
 
 export function Setup() {
   const { dispatch, s, synced } = useStore();
@@ -36,11 +37,13 @@ export function Setup() {
         options={[
           { value: "chemicals", label: s.setup.tabChemicals },
           { value: "programs", label: s.setup.tabPrograms },
+          { value: "counters", label: s.setup.tabCounters },
           ...(synced ? [{ value: "checklists" as const, label: s.ops.checklists.tab }, { value: "users" as const, label: s.users.tab }] : []),
         ]}
       />
       {tab === "chemicals" && <Chemicals />}
       {tab === "programs" && <Programs />}
+      {tab === "counters" && <Counters />}
       {tab === "checklists" && <ChecklistTemplates />}
       {tab === "users" && <Users />}
     </div>
@@ -118,5 +121,62 @@ function Programs() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** PLC counters at each tank's last refill: the starting point the next refill subtracts from. */
+function Counters() {
+  const { data, s } = useStore();
+  return (
+    <div className="card space-y-3 p-5">
+      <p className="text-sm text-muted">{s.setup.countersHint}</p>
+      {data.tanks.map((t) => (
+        <CounterRow key={`${t.id}:${JSON.stringify(openCycle(data, t.id)?.counterStart ?? null)}`} tank={t} />
+      ))}
+    </div>
+  );
+}
+
+function CounterRow({ tank }: { tank: Tank }) {
+  const { data, dispatch, s, name, toast } = useStore();
+  const chem = data.chemicals.find((c) => c.id === tank.chemId)!;
+  const cycle = openCycle(data, tank.id);
+  const saved = cycle?.counterStart;
+  const show = (c?: ProgramCounts) => ({ p1: c ? String(c.p1) : "", p2: c ? String(c.p2) : "", p3: c ? String(c.p3) : "" });
+  const [values, setValues] = useState(show(saved));
+  const counter = { p1: Number(values.p1), p2: Number(values.p2), p3: Number(values.p3) };
+  const valid = PROGRAM_IDS.every((p) => values[p].trim() !== "") && isCounter(counter);
+  const changed = PROGRAM_IDS.some((p) => values[p] !== show(saved)[p]);
+  if (!cycle) return null;
+
+  const save = () => {
+    if (!valid) return;
+    dispatch({ type: "setCounterStart", tankId: tank.id, counter });
+    toast(s.setup.countersSaved);
+  };
+
+  return (
+    <form className="space-y-3 rounded-xl border border-line bg-page p-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div className="font-extrabold">{name(chem)}</div>
+        <div className="text-xs font-bold text-muted">
+          <span className="num">{s.setup.countersSince.replace("{d}", cycle.start)}</span>
+          {!saved && <> · <span className="text-warn">{s.setup.countersNotSet}</span></>}
+        </div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+        {PROGRAMS.map((p) => (
+          <label key={p.id} className="text-sm font-bold">
+            <span className="mb-1 flex items-center gap-2">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+              {name(p)}
+            </span>
+            <input type="number" inputMode="numeric" min="0" step="1" value={values[p.id]} aria-label={`${name(chem)} ${name(p)}`}
+              onChange={(e) => setValues({ ...values, [p.id]: e.target.value })} className="field num" />
+          </label>
+        ))}
+        <button type="submit" disabled={!valid || !changed} className="btn btn-primary">{s.setup.countersSave}</button>
+      </div>
+    </form>
   );
 }
