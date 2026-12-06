@@ -92,6 +92,16 @@ describe("actions", () => {
     expect(m.status).toBe("critical");
     expect(m.daysLeft!).toBeLessThan(3);
   });
+  it("never shows a tank as OK once its reorder date has come", () => {
+    const data = createMockData();
+    // A long lead time pulls the reorder date into the past while the level stays healthy.
+    const full = { ...data.tanks[1], currentLitres: data.tanks[1].capacity * 0.8 };
+    const chemicals = data.chemicals.map((c) => (c.id === full.chemId ? { ...c, leadTime: 1, safetyDays: 400 } : c));
+    const m = tankMetrics({ ...data, chemicals }, full);
+    expect(m.pct).toBeGreaterThanOrEqual(30);
+    expect(m.reorderOffset!).toBeLessThanOrEqual(0);
+    expect(m.status).toBe("low");
+  });
 });
 
 describe("rollDay", () => {

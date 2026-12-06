@@ -19,7 +19,6 @@ export function Alerts() {
 
   return (
     <div className="space-y-5">
-      {synced && <TeamAttention />}
       <PageHeader title={s.alerts.title} subtitle={s.alerts.subtitle}>
         <Segmented
           value={filter}
@@ -32,6 +31,7 @@ export function Alerts() {
           ]}
         />
       </PageHeader>
+      {synced && <TeamAttention />}
       <div className="space-y-3">
         {!shown.length && <div className="card p-6 text-center text-muted">{s.alerts.none}</div>}
         {shown.map((alert) => <AlertRow key={alert.id} alert={alert} />)}

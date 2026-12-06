@@ -134,11 +134,14 @@ function IssueCard({ issue: i, people, expanded, onToggle, onReload }: {
     if (making) return;
     setMaking(true);
     const prio = { high: "high", medium: "normal", low: "low" } as const;
-    const r = await send("/api/ops/tasks", "POST", { title: s.ops.issues.fix.replace("{t}", i.title), notes: i.description, priority: prio[i.severity], sourceIssueId: i.id });
+    // The task goes to whoever has the issue; people who cannot assign others get it themselves.
+    const assigneeId = i.assignedToId !== null && (i.assignedToId === user?.id || canOps(role, "taskAssignOthers")) ? i.assignedToId : user?.id ?? null;
+    const r = await send("/api/ops/tasks", "POST", { title: s.ops.issues.fix.replace("{t}", i.title), notes: i.description, priority: prio[i.severity], sourceIssueId: i.id, assigneeId });
     setMaking(false);
     if (!r.ok) return toast(r.error || s.ops.failed);
     toast(s.ops.issues.taskMade);
-    go("tasks");
+    // Open the view where the new task shows: "Mine" if it is yours, otherwise "All".
+    go("tasks", assigneeId === user?.id ? "mine" : "all");
   };
 
   return (

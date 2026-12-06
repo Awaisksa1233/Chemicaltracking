@@ -146,8 +146,10 @@ export function tankMetrics(data: Data, tank: Tank) {
   const reorderOffset = daysLeft === null ? null : Math.floor(daysLeft) - chem.leadTime - chem.safetyDays;
   const reorderBy = reorderOffset === null ? null : addDays(data.today, reorderOffset);
 
+  // A tank whose reorder date has come is never "OK", even when it still looks full enough.
+  const reorderDue = reorderOffset !== null && reorderOffset <= 0;
   const status: TankStatus =
-    pct < 15 || (daysLeft !== null && daysLeft < chem.leadTime) ? "critical" : pct < 30 ? "low" : "ok";
+    pct < 15 || (daysLeft !== null && daysLeft < chem.leadTime) ? "critical" : pct < 30 || reorderDue ? "low" : "ok";
 
   return { chem, pct, k, burnPerCar, carsLeft, daysLeft, reorderOffset, reorderBy, status };
 }

@@ -106,6 +106,20 @@ const stamp = Date.now().toString().slice(-5);
     await p.goto(BASE + '/#/tanks'); await p.reload();
     await p.getByRole('button', { name: /Red Fox .* 25 L of 25 L/ }).waitFor(T);
   });
+  await step(p, 'Refill: "Use daily counts" fills the car fields from the daily counts', async () => {
+    await p.goto(BASE + '/#/refill');
+    for (const idx of [0, 1]) { // 0: all-program tank (one total), 1: Active Foam (per program)
+      await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: idx });
+      await p.getByRole('button', { name: 'Use daily counts' }).click();
+      const fields = await p.locator('main input[id^=rf-cars-], main #rf-total').all();
+      expect(fields.length > 0, 'car fields present');
+      for (const f of fields) expect(/^\d+$/.test(await f.inputValue()), 'filled with a whole number, tank ' + idx);
+    }
+    await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 0 });
+    await p.getByRole('button', { name: 'Use daily counts' }).click();
+    const shown = (await p.locator('main').innerText()).match(/Daily counts show: (\d+)/);
+    expect(shown && await p.locator('#rf-total').inputValue() === shown[1], 'total equals the daily counts figure');
+  });
   await step(p, 'Refill: overfilling beyond capacity is blocked', async () => {
     await p.goto(BASE + '/#/refill');
     await p.getByRole('combobox', { name: 'Tank' }).selectOption({ index: 1 }); // Active Foam 17/25
@@ -142,6 +156,22 @@ const stamp = Date.now().toString().slice(-5);
     await p.getByText('E2E resolved').waitFor(T);
   });
 
+  await step(p, 'Alerts: page title comes before the Team operations card', async () => {
+    // The card only shows when something needs attention: report a serious issue first.
+    const made = await api('/api/ops/issues', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ title: 'E2E attention ' + stamp, severity: 'high', area: 'other' }) });
+    expect(made.status < 300, 'issue created, got ' + made.status + ' ' + made.body.slice(0, 80));
+    await p.goto(BASE + '/#/alerts'); await p.reload();
+    await p.getByRole('heading', { name: 'Operational Alerts' }).waitFor(T);
+    await p.getByText('Team operations', { exact: false }).first().waitFor(T);
+    const order = await p.evaluate(() => {
+      const h = [...document.querySelectorAll('main h1')].find(e => /Operational Alerts/.test(e.textContent));
+      const card = [...document.querySelectorAll('main h2')].find(e => /Team operations/i.test(e.textContent));
+      return h.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING ? 'title-first' : 'card-first';
+    });
+    expect(order === 'title-first', 'title before card, got ' + order);
+  });
+
   // ---------- Setup ----------
   await step(p, 'Setup: change target dose persists to server', async () => {
     await p.goto(BASE + '/#/setup');
@@ -149,6 +179,14 @@ const stamp = Date.now().toString().slice(-5);
     await f.fill('11'); await f.blur(); await p.waitForTimeout(1200);
     await p.reload();
     expect(await p.getByRole('spinbutton', { name: 'Drywax Target dose (mL/car)' }).inputValue() === '11', 'dose 11 after reload');
+  });
+  await step(p, 'Dashboard: a tank past its reorder date is never shown as OK', async () => {
+    await p.goto(BASE + '/#/home'); await p.reload();
+    await p.getByRole('heading', { name: 'Tanks sorted by urgency' }).waitFor(T);
+    const bad = await p.evaluate(() => [...document.querySelectorAll('main table tbody tr')]
+      .filter(tr => tr.querySelector('td.text-crit') && /\bOK\b/.test(tr.lastElementChild.textContent))
+      .map(tr => tr.textContent));
+    expect(bad.length === 0, 'rows past reorder date marked OK: ' + bad.join(' | '));
   });
   await step(p, 'Setup: toggle program assignment persists', async () => {
     await p.goto(BASE + '/#/setup');

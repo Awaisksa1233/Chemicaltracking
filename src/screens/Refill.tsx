@@ -30,6 +30,13 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
   const stats = closed && cycleStats(closed);
   const treated = stats ? totalCars(treatedCars(stats.cars, chem)) : 0;
 
+  // Copies the daily car counts since the last refill into the form; the person can still change them.
+  const fillRecorded = () => {
+    setTotal(String(totalCars(recorded)));
+    setCars({ p1: String(recorded.p1), p2: String(recorded.p2), p3: String(recorded.p3) });
+    setError("");
+  };
+
   const confirm = () => {
     if (uploading) return;
     const added = Number(litres);
@@ -76,7 +83,10 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         <div>
           <label className="label" htmlFor="rf-total">{s.refill.carsSince}</label>
           <input id="rf-total" type="number" inputMode="numeric" min="0" step="1" value={total} onChange={(e) => { setTotal(e.target.value); setError(""); }} className="field num text-2xl font-black" />
-          <div className="mt-2 text-sm font-bold text-muted">{s.refill.recorded}: <span className="num">{totalCars(recorded)}</span></div>
+          <div className="mt-2 flex items-center justify-between gap-2 text-sm font-bold text-muted">
+            <span>{s.refill.recorded}: <span className="num">{totalCars(recorded)}</span></span>
+            <button type="button" onClick={fillRecorded} className="btn btn-outline">{s.refill.useRecorded}</button>
+          </div>
         </div>
         ) : (
         <fieldset className="space-y-2">
@@ -97,6 +107,9 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
                 className="field num w-32 text-center text-xl font-black" />
             </div>
           ))}
+          <div className="flex justify-end">
+            <button type="button" onClick={fillRecorded} className="btn btn-outline text-sm">{s.refill.useRecorded}</button>
+          </div>
         </fieldset>
         )}
         <div className="grid gap-3 sm:grid-cols-2">

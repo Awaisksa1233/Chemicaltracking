@@ -9,8 +9,10 @@ import { compareTasks, isOverdue, PRIORITIES, TASK_STATUSES, type Priority, type
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 import { canOps } from "../domain/permissions";
+import { useRoute } from "../router";
 
-type Filter = "mine" | "all" | "overdue" | "done";
+const FILTERS = ["mine", "all", "overdue", "done"] as const;
+type Filter = (typeof FILTERS)[number];
 
 export function Tasks() {
   return <OpsGate><TasksInner /></OpsGate>;
@@ -20,7 +22,8 @@ function TasksInner() {
   const { s, user, role, toast } = useStore();
   const { data, error, reload } = useOps<{ today: string; tasks: Task[] }>("/api/ops/tasks");
   const people = usePeople();
-  const [filter, setFilter] = useState<Filter>("mine");
+  const route = useRoute();
+  const [filter, setFilter] = useState<Filter>(FILTERS.find((f) => f === route.param) ?? "mine");
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<number>();
 

@@ -60,11 +60,11 @@ Unlike the chemical data (one JSON row), these use their own D1 tables and small
 
 Photos on these records are uploaded to R2 through `/api/photo` and linked in the `attachments` table (camera or gallery; pictures are shrunk to 1600 px first). Deleting a record deletes its files. Rules live in `src/domain/permissions.ts` (`canOps`) and are enforced by the endpoints. Apply the new tables with `npm run db:migrate` locally and `npm run db:migrate:remote` before deploying.
 
-Not done yet: no notifications (everything is in-app), single site only, there is no self-service password change or "forgot password" (a manager resets it), and the chemical module's "today" is still fixed at 2026-12-01.
+Not done yet: no notifications (everything is in-app), single site only, there is no self-service password change or "forgot password" (a manager resets it).
 
 ## Limits of the mock version
 
-- "Today" is fixed at 2026-12-01.
+- The demo history ends on 2026-12-01. "Today" then moves forward to the site's real date (Asia/Riyadh), adding an empty car count for each new day, so missed-reading alerts appear for days nobody logged.
 - Without a server, data stays in one browser. Setup → Reset Demo Data restores it.
 - The Shift Lead / Manager switch is a demo control, not access control.
 
