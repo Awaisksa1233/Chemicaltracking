@@ -1,6 +1,12 @@
 name = "chemicaltracking"
 main = "worker/index.ts"
 compatibility_date = "2026-12-01"
+# Error stacks in Cloudflare point to the original TypeScript lines.
+upload_source_maps = true
+
+# Records Worker errors as Cloudflare Issues. Keep this: a deploy without it turns Issues off.
+[observability.issues]
+enabled = true
 
 # `wrangler deploy` builds the app first, so the Cloudflare build command can stay empty.
 [build]
