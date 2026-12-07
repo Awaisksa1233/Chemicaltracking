@@ -90,10 +90,21 @@ export function createMockData(): Data {
       level = Math.min(s.capacity, level + expectedLitres(sumCars(between(date, addDays(date, 1))), c) * 1.04);
       levels.push({ date, opening: level, closing });
     }
-    const before = round(s.capacity * 0.1);
+    // Usage of each closed cycle, oldest first. It is what the next refill put back.
+    let from = openStart;
+    const history = [...s.closed].reverse().map(([days, k]) => {
+      const end = from;
+      from = addDays(end, -days);
+      const cars = sumCars(between(from, end));
+      const expectedL = round(expectedLitres(cars, c), 2);
+      return { start: from, end, cars, expectedL, usedL: round(expectedL * k) };
+    }).reverse();
+
+    const lastUsed = history[history.length - 1].usedL;
+    const before = round(level - lastUsed);
     cycles.push({
       id: `cy-${s.id}-open`, tankId: s.id, start: openStart,
-      openingL: before, refillL: round(level - before), refilledBy: "Khalid",
+      openingL: before, refillL: lastUsed, refilledBy: "Khalid",
     });
 
     // The last two weeks of opening/closing readings.
@@ -105,21 +116,13 @@ export function createMockData(): Data {
       }
     }
 
-    // Closed cycles, newest first, each ending where the next one starts.
-    let end = openStart;
-    let closingL = before;
-    [...s.closed].reverse().forEach(([days, k], i) => {
-      const start = addDays(end, -days);
-      const cars = sumCars(between(start, end));
-      const expectedL = round(expectedLitres(cars, c), 2);
-      const usedL = round(Math.min(expectedL * k, s.capacity - closingL));
-      const openingL = round(s.capacity * 0.1);
+    const low = round(s.capacity * 0.1);
+    history.forEach((cycle, i) => {
       cycles.push({
-        id: `cy-${s.id}-${s.closed.length - i}`, tankId: s.id, start, end, openingL,
-        refillL: round(usedL + closingL - openingL), closingL, cars, expectedL, refilledBy: "Khalid",
+        id: `cy-${s.id}-${i + 1}`, tankId: s.id, ...cycle, openingL: low,
+        refillL: history[i - 1]?.usedL ?? cycle.usedL,
+        closingL: i === history.length - 1 ? before : low, refilledBy: "Khalid",
       });
-      end = start;
-      closingL = openingL;
     });
   }
 
