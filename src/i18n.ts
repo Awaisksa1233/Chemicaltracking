@@ -26,7 +26,7 @@ const en = {
   chemShort: "Chem",
   account: "Account menu",
   navLabel: "Primary navigation", navLabelMobile: "Mobile navigation",
-  dialog: { ok: "OK", cancel: "Cancel", show: "Show password", hide: "Hide password" },
+  dialog: { close: "Close", done: "Done", saved: "Saved", autoSave: "Changes save automatically.", ok: "OK", cancel: "Cancel", show: "Show password", hide: "Hide password" },
   navShort: {
     home: "Home", tanks: "Tanks", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
@@ -74,6 +74,7 @@ const en = {
     logRefill: "Log refill", carTitle: "Today's Car Count",
     confirmed: "Confirmed", pending: "Needs confirmation", confirmEdit: "Confirm / Edit Count",
     of: "of",
+    updated: "Last update",
   },
   readings: {
     title: "Daily Tank Readings",
@@ -83,7 +84,6 @@ const en = {
     warnCap: "More than the tank holds — this one will not be saved.",
     warnRise: "Level rose with no refill logged — please verify.",
     invalid: "Enter a number of 0 or more.",
-    submit: "Save Readings", saved: "Readings saved",
     allDone: "All tanks are recorded for this shift.",
     missing: "Still missing for this shift:",
     entered: "entered",
@@ -187,7 +187,7 @@ const ar: Strings = {
   chemShort: "الكيماويات",
   account: "قائمة الحساب",
   navLabel: "التنقل الرئيسي", navLabelMobile: "التنقل في الجوال",
-  dialog: { ok: "موافق", cancel: "إلغاء", show: "إظهار كلمة المرور", hide: "إخفاء كلمة المرور" },
+  dialog: { close: "إغلاق", done: "تم", saved: "محفوظ", autoSave: "تُحفظ التغييرات تلقائيًا.", ok: "موافق", cancel: "إلغاء", show: "إظهار كلمة المرور", hide: "إخفاء كلمة المرور" },
   navShort: {
     home: "الرئيسية", tanks: "الخزانات", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
@@ -235,6 +235,7 @@ const ar: Strings = {
     logRefill: "تسجيل تعبئة", carTitle: "عدد السيارات اليوم",
     confirmed: "مؤكد", pending: "بانتظار التأكيد", confirmEdit: "تأكيد / تعديل العدد",
     of: "من",
+    updated: "آخر تحديث",
   },
   readings: {
     title: "القراءات اليومية للخزانات",
@@ -244,7 +245,6 @@ const ar: Strings = {
     warnCap: "أكبر من سعة الخزان — لن تُحفظ هذه القراءة.",
     warnRise: "ارتفع المستوى دون تسجيل تعبئة — يرجى التأكد.",
     invalid: "أدخل رقماً من 0 فأكثر.",
-    submit: "حفظ القراءات", saved: "تم حفظ القراءات",
     allDone: "تم تسجيل جميع الخزانات لهذه الوردية.",
     missing: "لم تُسجل بعد لهذه الوردية:",
     entered: "مدخلة",

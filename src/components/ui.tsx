@@ -1,5 +1,5 @@
 import { AlertCircle, AlertTriangle, Check, CheckCircle2, OctagonAlert, TrendingDown } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { kBand, type TankStatus } from "../domain/calc";
 import { useStore } from "../store";
 import type { Severity } from "../types";
@@ -100,6 +100,13 @@ export function Stat({ label, children, className = "" }: { label: string; child
   );
 }
 
+/** Runs the latest `save` when the component goes away, e.g. a dialog closed with Escape before the field lost focus. */
+export function useSaveOnClose(save: () => void) {
+  const latest = useRef(save);
+  latest.current = save;
+  useEffect(() => () => latest.current(), []);
+}
+
 /** Number input that commits on blur or Enter; a value outside min..max is reverted with a visible message. */
 export function NumberSetting({
   value, onCommit, min = 0, max = Infinity, step = 1, label,
@@ -107,12 +114,16 @@ export function NumberSetting({
   const { s } = useStore();
   const [draft, setDraft] = useState(String(value));
   const [invalid, setInvalid] = useState(false);
+  const edited = useRef(false);
   useEffect(() => { setDraft(String(value)); setInvalid(false); }, [value]);
+  const fits = (n: number) => draft.trim() !== "" && Number.isFinite(n) && n >= min && n <= max;
   const commit = () => {
     const n = Number(draft);
-    if (draft.trim() === "" || !Number.isFinite(n) || n < min || n > max) { setDraft(String(value)); setInvalid(true); }
+    edited.current = false;
+    if (!fits(n)) { setDraft(String(value)); setInvalid(true); }
     else { setInvalid(false); if (n !== value) onCommit(n); }
   };
+  useSaveOnClose(() => { if (edited.current && fits(Number(draft)) && Number(draft) !== value) onCommit(Number(draft)); });
   const range = s.setup.outOfRange.replace("{min}", String(min)).replace("{max}", Number.isFinite(max) ? String(max) : "∞");
   return (
     <div>
@@ -123,7 +134,7 @@ export function NumberSetting({
         max={Number.isFinite(max) ? max : undefined}
         step={step}
         value={draft}
-        onChange={(e) => { setDraft(e.target.value); setInvalid(false); }}
+        onChange={(e) => { edited.current = true; setDraft(e.target.value); setInvalid(false); }}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && commit()}
         aria-invalid={invalid || undefined}

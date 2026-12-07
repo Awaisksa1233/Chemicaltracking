@@ -1,13 +1,13 @@
-import { AlertTriangle, CheckCircle2, Save } from "lucide-react";
-import { useEffect, useState } from "react";
-import { PageHeader, Segmented } from "../components/ui";
-import { go } from "../router";
+import { AlertTriangle, Check, CheckCircle2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { PageHeader, Segmented, useSaveOnClose } from "../components/ui";
+import { closeDialog, go } from "../router";
 import { useStore } from "../store";
 import type { Shift, Tank } from "../types";
 
 /** The parent keys this by shift, so drafts reset when the shift changes. */
 export function Readings({ shift }: { shift: Shift }) {
-  const { data, dispatch, s, lang, name, toast } = useStore();
+  const { data, dispatch, s, lang, name } = useStore();
   const saved = (tankId: string) =>
     data.readings.find((r) => r.tankId === tankId && r.date === data.today && r.shift === shift);
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
@@ -15,37 +15,33 @@ export function Readings({ shift }: { shift: Shift }) {
   );
 
   const isNumber = (raw: string) => raw.trim() !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0;
-  // Only values that fit the tank and differ from what is already saved for this shift.
-  const changed = data.tanks.filter((t) => {
-    const raw = drafts[t.id];
-    return isNumber(raw) && Number(raw) <= t.capacity && Number(raw) !== saved(t.id)?.litres;
-  });
   const missing = data.tanks.filter((t) => !saved(t.id));
   const anySaved = missing.length < data.tanks.length;
 
+  // Warnings compare with the level when the dialog opened, so they stay up after the value is saved.
+  const [before] = useState(() => Object.fromEntries(data.tanks.map((t) => [t.id, { level: t.currentLitres, draft: drafts[t.id] }])));
   const warning = (tank: Tank, raw: string) => {
-    if (raw.trim() === "" || raw === String(saved(tank.id)?.litres)) return "";
+    if (raw.trim() === "" || raw === before[tank.id].draft) return "";
     if (!isNumber(raw)) return s.readings.invalid;
     const litres = Number(raw);
     if (litres > tank.capacity) return s.readings.warnCap;
-    if (litres > tank.currentLitres + 0.5) return s.readings.warnRise;
-    if (tank.currentLitres - litres > tank.capacity * 0.25) return s.readings.warnJump;
+    if (litres > before[tank.id].level + 0.5) return s.readings.warnRise;
+    if (before[tank.id].level - litres > tank.capacity * 0.25) return s.readings.warnJump;
     return "";
   };
 
-  const [saving, setSaving] = useState(false);
-  useEffect(() => setSaving(false), [data.readings]);
-  const submit = () => {
-    if (saving) return;
-    setSaving(true);
-    dispatch({
-      type: "saveReadings",
-      shift,
-      values: Object.fromEntries(changed.map((t) => [t.id, Number(drafts[t.id])])),
+  // Only fields typed in here are saved, so an untouched value never overwrites someone else's reading.
+  const edited = useRef(new Set<string>());
+  const save = (tanks: Tank[]) => {
+    const ready = tanks.filter((t) => {
+      const raw = drafts[t.id];
+      return edited.current.has(t.id) && isNumber(raw) && Number(raw) <= t.capacity && Number(raw) !== saved(t.id)?.litres;
     });
-    toast(s.readings.saved);
-    window.scrollTo({ top: 0 });
+    if (!ready.length) return;
+    ready.forEach((t) => edited.current.delete(t.id));
+    dispatch({ type: "saveReadings", shift, values: Object.fromEntries(ready.map((t) => [t.id, Number(drafts[t.id])])) });
   };
+  useSaveOnClose(() => save(data.tanks));
 
   return (
     <div className="space-y-4 text-lg">
@@ -100,11 +96,19 @@ export function Readings({ shift }: { shift: Shift }) {
                 step="any"
                 min="0"
                 value={raw}
-                onChange={(e) => setDrafts({ ...drafts, [tank.id]: e.target.value })}
+                onChange={(e) => { edited.current.add(tank.id); setDrafts({ ...drafts, [tank.id]: e.target.value }); }}
+                onBlur={() => save([tank])}
+                onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 className="field num text-xl font-black"
               />
               <span className="shrink-0 rounded-xl bg-page px-3.5 py-3 text-base font-bold text-muted">L</span>
             </div>
+            {raw !== "" && Number(raw) === saved(tank.id)?.litres && (
+              <div role="status" className="flex items-center gap-1.5 text-sm font-bold text-ok">
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {s.dialog.saved}
+              </div>
+            )}
             {warn && (
               <div className="flex items-center gap-2 rounded-xl bg-warnbg p-3 text-sm font-bold text-warn">
                 <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -115,11 +119,8 @@ export function Readings({ shift }: { shift: Shift }) {
         );
       })}
 
-      <button type="button" onClick={submit} disabled={!changed.length || saving} className="btn btn-primary btn-big">
-        <Save className="h-6 w-6" aria-hidden="true" />
-        {s.readings.submit}
-        <span className="num text-base">({changed.length} {s.readings.entered})</span>
-      </button>
+      <p className="text-center text-sm text-muted">{s.dialog.autoSave}</p>
+      <button type="button" onClick={closeDialog} className="btn btn-primary btn-big">{s.dialog.done}</button>
     </div>
   );
 }
