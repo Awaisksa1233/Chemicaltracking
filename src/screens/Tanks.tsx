@@ -1,9 +1,10 @@
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Droplet, ListTodo, Sunrise, Sunset } from "lucide-react";
+import { Bell, Check, CheckCircle2, Clock, Droplet, ListTodo, Settings, Sunrise, Sunset } from "lucide-react";
 import { Pill, StatusBadge } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
 import { useOps } from "../data/ops";
-import { isOverdue, type Task } from "../domain/ops";
-import { tankMetrics, totalCars } from "../domain/calc";
+import { isOverdue, siteTime, type Task } from "../domain/ops";
+import { lastLevelDate, tankMetrics, totalCars } from "../domain/calc";
+import { canDo, isFull } from "../domain/permissions";
 import { go } from "../router";
 import { useStore } from "../store";
 import type { Shift } from "../types";
@@ -11,9 +12,9 @@ import type { Shift } from "../types";
 export const BAR_COLOR = { ok: "bg-ok", low: "bg-amber-500", critical: "bg-crit" };
 
 export function Tanks() {
-  const { data, s, lang, name, synced } = useStore();
+  const { data, s, name, synced, role } = useStore();
+  const openAlerts = data.alerts.filter((a) => a.status === "open").length;
   const today = data.carDays.find((d) => d.date === data.today)!;
-  const Chevron = lang === "ar" ? ChevronLeft : ChevronRight;
 
   const done = (shift: Shift) =>
     data.tanks.every((t) =>
@@ -39,13 +40,28 @@ export function Tanks() {
 
   return (
     <div className="space-y-5 text-lg">
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={() => go("alerts")} className="btn btn-outline">
+          <Bell className="h-4 w-4" aria-hidden="true" />
+          {s.nav.alerts} <span className="num">({openAlerts})</span>
+        </button>
+        {isFull(role) && (
+          <button type="button" onClick={() => go("setup")} className="btn btn-outline">
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            {s.nav.setup}
+          </button>
+        )}
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-3">
         {shiftButton("opening")}
         {shiftButton("closing")}
-        <button type="button" onClick={() => go("refill")} className="btn rounded-2xl border-2 border-crimson bg-surface py-4 text-lg font-extrabold text-crimson">
-          <Droplet className="h-6 w-6" aria-hidden="true" />
-          {s.home.logRefill}
-        </button>
+        {canDo(role, "refill") && (
+          <button type="button" onClick={() => go("refill")} className="btn rounded-2xl border-2 border-crimson bg-surface py-4 text-lg font-extrabold text-crimson">
+            <Droplet className="h-6 w-6" aria-hidden="true" />
+            {s.home.logRefill}
+          </button>
+        )}
       </div>
 
       {synced && <MyTasks />}
@@ -79,43 +95,52 @@ export function Tanks() {
       <section>
         <h1 className="text-2xl font-black">{s.home.title}</h1>
         <p className="mb-3 text-base text-muted">{s.home.subtitle}</p>
-        <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           {data.tanks.map((tank) => {
             const m = tankMetrics(data, tank);
+            const updated = tank.updatedAt ? siteTime(tank.updatedAt) : lastLevelDate(data, tank.id);
             return (
-              <button key={tank.id} type="button" onClick={() => go("detail", tank.id)} className="card flex w-full flex-col gap-3 p-4 text-start transition hover:shadow-md sm:p-5">
-                <div className="flex w-full flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`h-10 w-3 shrink-0 rounded-full ${BAR_COLOR[m.status]}`} />
-                    <div>
-                      <div className="text-xl font-extrabold">{name(m.chem)}</div>
-                      <div className="text-sm font-medium text-muted">
-                        {s.stage[m.chem.stage]}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <StatusBadge status={m.status} />
-                    <Chevron className="h-5 w-5 text-muted" aria-hidden="true" />
-                  </div>
+              <button key={tank.id} type="button" onClick={() => go("detail", tank.id)} className="card flex w-full flex-col items-center justify-start gap-2 p-3 text-center transition hover:shadow-md sm:p-5">
+                <div>
+                  <div className="text-lg font-extrabold leading-tight sm:text-xl">{name(m.chem)}</div>
+                  <div className="text-sm font-medium text-muted">{s.stage[m.chem.stage]}</div>
                 </div>
-                <div className="h-3.5 w-full overflow-hidden rounded-full bg-page">
-                  <div className={`h-full rounded-full ${BAR_COLOR[m.status]}`} style={{ width: `${Math.min(100, m.pct)}%` }} />
-                </div>
-                <div className="flex w-full items-center justify-between text-base font-bold">
-                  <span className="num">{m.pct}%</span>
-                  <span>
-                    <span className="num">{tank.currentLitres} L</span>{" "}
-                    <span className="text-sm font-normal text-muted">
-                      {s.home.of} <span className="num">{tank.capacity} L</span>
-                    </span>
+                <StatusBadge status={m.status} />
+                <TankGauge pct={m.pct} color={BAR_COLOR[m.status]} />
+                <div className="num text-2xl font-black">{m.pct}%</div>
+                <div className="text-base font-bold">
+                  <span className="num">{tank.currentLitres} L</span>{" "}
+                  <span className="text-sm font-normal text-muted">
+                    {s.home.of} <span className="num">{tank.capacity} L</span>
                   </span>
                 </div>
+                {updated && (
+                  <div className="mt-auto w-full border-t border-line pt-2 text-xs text-muted">
+                    {s.home.updated}: <span className="num whitespace-nowrap">{updated}</span>
+                  </div>
+                )}
               </button>
             );
           })}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** A drum filled to `pct`, with quarter marks. Decorative: the numbers beside it say the same. */
+function TankGauge({ pct, color }: { pct: number; color: string }) {
+  return (
+    <div className="flex flex-col items-center" aria-hidden="true">
+      <div className="h-2.5 w-10 rounded-t-md border-2 border-b-0 border-muted bg-surface" />
+      <div className="relative h-36 w-24 overflow-hidden rounded-2xl border-2 border-muted bg-page sm:h-40 sm:w-28">
+        <div className={`absolute inset-x-0 bottom-0 ${color}`} style={{ height: `${Math.max(0, Math.min(100, pct))}%` }}>
+          <div className="h-1.5 w-full bg-white/30" />
+        </div>
+        {[25, 50, 75].map((mark) => (
+          <div key={mark} className="absolute end-0 w-4 border-t-2 border-muted" style={{ bottom: `${mark}%` }} />
+        ))}
+      </div>
     </div>
   );
 }

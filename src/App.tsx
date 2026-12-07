@@ -2,7 +2,8 @@ import {
   Beaker, Home as HomeIcon, Languages, LogOut, Moon, ClipboardCheck, ClipboardList, ListTodo, Package, Wrench, Sun, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { go, useRoute, type Screen } from "./router";
+import { Modal } from "./components/Modal";
+import { closeDialog, go, useRoute, type Screen } from "./router";
 import { Alerts } from "./screens/Alerts";
 import { CarCount } from "./screens/CarCount";
 import { Checklists } from "./screens/Checklists";
@@ -29,7 +30,7 @@ const TAB_ICONS: Record<Tab, LucideIcon> = {
   home: HomeIcon, tasks: ListTodo, checklists: ClipboardCheck, inspections: ClipboardList, issues: Wrench, supplies: Package, chem: Beaker,
 };
 
-// Screens that live under "Chem", shown as sub-tabs. With a server, the role comes from the signed-in
+// What each role may open on the "Chem" page: the page itself, then the dialogs over it. With a server, the role comes from the signed-in
 // account and the server enforces it (src/domain/permissions.ts); without one, the demo switch picks it.
 const BASE_SCREENS: Screen[] = ["tanks", "readings", "refill", "cars", "detail", "alerts"];
 const FULL_SCREENS: Screen[] = [...BASE_SCREENS, "setup"];
@@ -68,6 +69,7 @@ function Shell() {
   const screen: Screen = route.screen && allowed.includes(route.screen) ? route.screen : "home";
   const tab = tabOf(screen);
   const openCount = data.alerts.filter((a) => a.status === "open").length;
+  const dialog = tab === "chem" && screen !== "tanks" ? screen : null;
   const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-u-nu-latn-ca-gregory" : "en-GB", {
     weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
   }).format(new Date(data.today + "T12:00:00Z"));
@@ -167,20 +169,6 @@ function Shell() {
             )}
           </div>
         </div>
-
-        {tab === "chem" && (
-          <div className="overflow-x-auto border-t border-line [scrollbar-width:none]">
-            <div className="mx-auto flex max-w-6xl gap-1.5 px-3 py-2 sm:px-6">
-              {CHEM[role].map((id) => (
-                <button key={id} type="button" aria-current={screen === id ? "page" : undefined} onClick={() => go(id)}
-                  className={`btn shrink-0 ${screen === id ? "btn-primary" : "text-muted"}`}>
-                  {s.nav[id]}
-                  {id === "alerts" && <span className="num">({openCount})</span>}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-3 py-4 pb-28 sm:px-6 sm:py-5 sm:pb-24">
@@ -190,15 +178,7 @@ function Shell() {
             {isFull(role) && <div className="mt-8"><Dashboard /></div>}
           </>
         )}
-        {screen === "tanks" && <Tanks />}
-        {screen === "readings" && (
-          <Readings key={route.param ?? "opening"} shift={route.param === "closing" ? "closing" : "opening"} />
-        )}
-        {screen === "refill" && <Refill tankId={route.param} />}
-        {screen === "cars" && <CarCount />}
-        {screen === "detail" && <Detail tankId={route.param} />}
-        {screen === "setup" && <Setup />}
-        {screen === "alerts" && <Alerts />}
+        {tab === "chem" && <Tanks />}
         {screen === "tasks" && <Tasks />}
         {screen === "checklists" && <Checklists />}
         {screen === "inspections" && <Inspections id={route.param} />}
@@ -206,6 +186,19 @@ function Shell() {
         {screen === "supplies" && <Supplies />}
         {!synced && <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>}
       </main>
+
+      {dialog && (
+        <Modal key={dialog} label={s.nav[dialog]} wide={dialog === "detail" || dialog === "setup" || dialog === "alerts"} onClose={closeDialog}>
+          {dialog === "readings" && (
+            <Readings key={route.param ?? "opening"} shift={route.param === "closing" ? "closing" : "opening"} />
+          )}
+          {dialog === "refill" && <Refill tankId={route.param} />}
+          {dialog === "cars" && <CarCount />}
+          {dialog === "detail" && <Detail tankId={route.param} />}
+          {dialog === "setup" && <Setup />}
+          {dialog === "alerts" && <Alerts />}
+        </Modal>
+      )}
 
       {/* Phone navigation: the same items as the top row */}
       <nav aria-label={s.navLabelMobile} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-[repeat(7,minmax(0,auto))] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">

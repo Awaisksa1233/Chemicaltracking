@@ -152,6 +152,15 @@ export function tankMetrics(data: Data, tank: Tank) {
   return { chem, pct, k, burnPerCar, carsLeft, daysLeft, reorderOffset, reorderBy, status };
 }
 
+/** Date of the newest reading or refill, for tanks that have no `updatedAt` time. */
+export function lastLevelDate(data: Data, tankId: string): string | null {
+  const dates = [
+    ...data.readings.filter((r) => r.tankId === tankId).map((r) => r.date),
+    ...data.cycles.filter((c) => c.tankId === tankId).map((c) => c.start),
+  ].sort();
+  return dates[dates.length - 1] ?? null;
+}
+
 /** Day-by-day level since the open cycle started, from its refill and saved readings. */
 export function levelHistory(data: Data, tank: Tank) {
   const cycle = openCycle(data, tank.id);

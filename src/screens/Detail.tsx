@@ -1,4 +1,3 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { LineChart } from "../components/LineChart";
 import { KBadge, Stat, StatusBadge } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
@@ -7,7 +6,7 @@ import { go } from "../router";
 import { useStore } from "../store";
 
 export function Detail({ tankId }: { tankId?: string }) {
-  const { data, s, lang, name } = useStore();
+  const { data, s, name } = useStore();
   const tank = data.tanks.find((t) => t.id === tankId) ?? data.tanks[0];
   const m = tankMetrics(data, tank);
   const history = levelHistory(data, tank);
@@ -15,16 +14,11 @@ export function Detail({ tankId }: { tankId?: string }) {
   const photos = data.cycles
     .filter((c) => c.tankId === tank.id && c.photo)
     .sort((a, b) => b.start.localeCompare(a.start));
-  const Back = lang === "ar" ? ArrowRight : ArrowLeft;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={() => go("tanks")} className="btn btn-outline">
-            <Back className="h-4 w-4" aria-hidden="true" />
-            {s.detail.back}
-          </button>
           <div>
             <h1 className="text-2xl font-black">{name(m.chem)}</h1>
             <div className="text-sm text-muted">{s.stage[m.chem.stage]} • <span className="num">{tank.capacity} L</span></div>

@@ -29,6 +29,8 @@ export interface Tank {
   chemId: string;
   capacity: number;
   currentLitres: number;
+  /** When a reading or refill last set the level (UTC ISO). Missing on data saved before this was recorded. */
+  updatedAt?: string;
 }
 
 /**

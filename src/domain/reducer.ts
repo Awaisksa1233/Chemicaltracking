@@ -6,7 +6,8 @@ import { carsSince, expectedLitres, MAX_TANK_L, openCycle, round,
 export type Action =
   | { type: "saveReadings"; shift: Shift; values: Record<string, number> }
   | { type: "refill"; tankId: string; litres: number; cars: ProgramCounts | number; by: string; photo?: string }
-  | { type: "saveCarDay"; cars: ProgramCounts; note: string; photo?: string }
+  /** `confirm: false` keeps what was typed without marking the day as confirmed. */
+  | { type: "saveCarDay"; cars: ProgramCounts; note: string; photo?: string; confirm?: boolean }
   | { type: "updateChemical"; id: string; patch: Partial<Pick<Chemical, "leadTime" | "safetyDays" | "dose">> }
   | { type: "toggleProgram"; chemId: string; programId: ProgramId }
   | { type: "updateTank"; id: string; patch: Partial<Pick<Tank, "capacity">> }
@@ -29,7 +30,7 @@ function apply(data: Data, action: Action): Data {
         readings: [...kept, ...fresh],
         tanks: data.tanks.map((t) => {
           const r = fresh.find((x) => x.tankId === t.id);
-          return r ? { ...t, currentLitres: r.litres } : t;
+          return r ? { ...t, currentLitres: r.litres, updatedAt: new Date().toISOString() } : t;
         }),
       };
     }
@@ -63,7 +64,7 @@ function apply(data: Data, action: Action): Data {
         ...data,
         cycles,
         tanks: data.tanks.map((t) =>
-          t.id === tank.id ? { ...t, currentLitres: level } : t,
+          t.id === tank.id ? { ...t, currentLitres: level, updatedAt: new Date().toISOString() } : t,
         ),
       };
     }
@@ -71,7 +72,7 @@ function apply(data: Data, action: Action): Data {
       return {
         ...data,
         carDays: data.carDays.map((d) =>
-          d.date === data.today ? { ...d, cars: action.cars, note: action.note, photo: action.photo, confirmed: true } : d,
+          d.date === data.today ? { ...d, cars: action.cars, note: action.note, photo: action.photo, confirmed: action.confirm === false ? d.confirmed : true } : d,
         ),
       };
     case "updateChemical":

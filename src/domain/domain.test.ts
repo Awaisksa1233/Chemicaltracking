@@ -32,6 +32,18 @@ describe("mock data", () => {
 });
 
 describe("actions", () => {
+  it("auto-saving a car count does not confirm the day", () => {
+    const draft = reducer(createMockData(), { type: "saveCarDay", cars: { p1: 5, p2: 0, p3: 0 }, note: "", confirm: false });
+    const day = (d: typeof draft) => d.carDays.find((x) => x.date === d.today)!;
+    expect(day(draft).cars.p1).toBe(5);
+    expect(day(draft).confirmed).toBe(false);
+    expect(day(reducer(draft, { type: "saveCarDay", cars: day(draft).cars, note: "" })).confirmed).toBe(true);
+  });
+  it("stamps the update time only on the tanks whose level was saved", () => {
+    const after = reducer(createMockData(), { type: "saveReadings", shift: "opening", values: { t1: 3 } });
+    expect(Date.parse(after.tanks[0].updatedAt!)).not.toBeNaN();
+    expect(after.tanks[1].updatedAt).toBeUndefined();
+  });
   it("refill closes the cycle, opens a new one and clears the stock alert", () => {
     const before = createMockData();
     const cars = carsSince(before, openCycle(before, "t1")!.start);

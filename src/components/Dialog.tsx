@@ -4,6 +4,9 @@ import { useStore } from "../store";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
+/** Open modals, newest last: only that one reacts to Tab and Escape. */
+const stack: object[] = [];
+
 /**
  * Makes a container behave like a modal dialog: Tab stays inside it, Escape closes it,
  * and focus returns to whatever opened it when it unmounts.
@@ -15,7 +18,10 @@ export function useModal(ref: RefObject<HTMLElement | null>, onClose: () => void
     const opener = document.activeElement as HTMLElement | null;
     const box = ref.current;
     if (box && !box.contains(document.activeElement)) box.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    const token = {};
+    stack.push(token);
     const onKey = (e: KeyboardEvent) => {
+      if (stack[stack.length - 1] !== token) return;
       if (e.key === "Escape") { e.stopPropagation(); close.current(); return; }
       if (e.key !== "Tab" || !box) return;
       const items = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
@@ -27,6 +33,7 @@ export function useModal(ref: RefObject<HTMLElement | null>, onClose: () => void
     };
     document.addEventListener("keydown", onKey);
     return () => {
+      stack.splice(stack.indexOf(token), 1);
       document.removeEventListener("keydown", onKey);
       if (opener?.isConnected) opener.focus();
     };
