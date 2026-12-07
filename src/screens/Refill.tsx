@@ -20,7 +20,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
 
   const tank = data.tanks.find((t) => t.id === tankId)!;
   const chem = data.chemicals.find((c) => c.id === tank.chemId)!;
-  const room = round(tank.capacity - tank.currentLitres);
+  const room = round(Math.max(0, tank.capacity - tank.currentLitres));
   const cycle = openCycle(data, tankId);
   const recorded = carsSince(data, cycle?.start ?? data.today);
   const programs = PROGRAMS.filter((p) => chem.programs[p.id]);
@@ -34,7 +34,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
     if (uploading) return;
     const added = Number(litres);
     const problem = !(added > 0) ? s.refill.errLitres
-      : added > room ? s.refill.errRoom
+      : added > tank.capacity ? s.refill.errRoom
       : !(allPrograms ? isCount(total) : programs.every((p) => isCount(cars[p.id]))) ? allPrograms ? s.refill.errTotal : s.refill.errCars
       : !by.trim() ? s.refill.errBy
       : "";
@@ -67,10 +67,7 @@ export function Refill({ tankId: initial }: { tankId?: string }) {
         <div>
           <label className="label" htmlFor="rf-litres">{s.refill.litres}</label>
           <input id="rf-litres" type="number" inputMode="decimal" step="any" min="0" value={litres} onChange={(e) => { setLitres(e.target.value); setError(""); }} className="field num text-2xl font-black" />
-          <div className="mt-2 flex items-center justify-between gap-2 text-sm font-bold text-muted">
-            <span>{s.refill.room}: <span className="num">{room} L</span></span>
-            <button type="button" onClick={() => { setLitres(String(room)); setError(""); }} className="btn btn-outline">{s.refill.fill}</button>
-          </div>
+          <div className="mt-2 text-sm font-bold text-muted">{s.refill.room}: <span className="num">≈ {room} L</span></div>
         </div>
         {allPrograms ? (
         <div>

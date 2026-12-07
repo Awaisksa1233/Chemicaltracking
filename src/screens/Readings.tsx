@@ -1,32 +1,55 @@
 import { AlertTriangle, Check, CheckCircle2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { PageHeader, Segmented, useSaveOnClose } from "../components/ui";
+import { cmToLitres, litresToCm, MAX_TANK_L } from "../domain/calc";
 import { closeDialog, go } from "../router";
 import { useStore } from "../store";
 import type { Shift, Tank } from "../types";
+
+type Unit = "L" | "cm";
+const UNIT_KEY = "rw-reading-unit";
+/** The height calibration is for the 25 L jerrycan only. */
+const takesCm = (tank: Tank) => tank.capacity === MAX_TANK_L;
 
 /** The parent keys this by shift, so drafts reset when the shift changes. */
 export function Readings({ shift }: { shift: Shift }) {
   const { data, dispatch, s, lang, name } = useStore();
   const saved = (tankId: string) =>
     data.readings.find((r) => r.tankId === tankId && r.date === data.today && r.shift === shift);
+  // A saved reading opens in the unit it was entered in; new ones use the last unit chosen on this device.
+  const [units, setUnits] = useState<Record<string, Unit>>(() => {
+    const preferred: Unit = localStorage.getItem(UNIT_KEY) === "cm" ? "cm" : "L";
+    return Object.fromEntries(data.tanks.map((t) => {
+      const r = saved(t.id);
+      return [t.id, !takesCm(t) ? "L" : r ? (r.cm === undefined ? "L" : "cm") : preferred];
+    }));
+  });
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
-    Object.fromEntries(data.tanks.map((t) => [t.id, String(saved(t.id)?.litres ?? "")])),
+    Object.fromEntries(data.tanks.map((t) => {
+      const r = saved(t.id);
+      return [t.id, String((units[t.id] === "cm" ? r?.cm : r?.litres) ?? "")];
+    })),
   );
 
   const isNumber = (raw: string) => raw.trim() !== "" && Number.isFinite(Number(raw)) && Number(raw) >= 0;
+  const toLitres = (tankId: string, raw: string) => (units[tankId] === "cm" ? cmToLitres(Number(raw)) : Number(raw));
+  const isSaved = (tankId: string, raw: string) => {
+    const r = saved(tankId);
+    return !!r && isNumber(raw) && (units[tankId] === "cm" ? Number(raw) === r.cm : Number(raw) === r.litres && r.cm === undefined);
+  };
   const missing = data.tanks.filter((t) => !saved(t.id));
   const anySaved = missing.length < data.tanks.length;
 
   // Warnings compare with the level when the dialog opened, so they stay up after the value is saved.
-  const [before] = useState(() => Object.fromEntries(data.tanks.map((t) => [t.id, { level: t.currentLitres, draft: drafts[t.id] }])));
+  const [before] = useState(() => Object.fromEntries(data.tanks.map((t) => [t.id, t.currentLitres])));
+  const typed = useRef(new Set<string>());
   const warning = (tank: Tank, raw: string) => {
-    if (raw.trim() === "" || raw === before[tank.id].draft) return "";
+    if (raw.trim() === "" || !typed.current.has(tank.id)) return "";
     if (!isNumber(raw)) return s.readings.invalid;
-    const litres = Number(raw);
+    const litres = toLitres(tank.id, raw);
     if (litres > tank.capacity) return s.readings.warnCap;
-    if (litres > before[tank.id].level + 0.5) return s.readings.warnRise;
-    if (before[tank.id].level - litres > tank.capacity * 0.25) return s.readings.warnJump;
+    if (litres > before[tank.id] + 0.5) return s.readings.warnRise;
+    if (before[tank.id] - litres > tank.capacity * 0.25) return s.readings.warnJump;
     return "";
   };
 
@@ -35,13 +58,32 @@ export function Readings({ shift }: { shift: Shift }) {
   const save = (tanks: Tank[]) => {
     const ready = tanks.filter((t) => {
       const raw = drafts[t.id];
-      return edited.current.has(t.id) && isNumber(raw) && Number(raw) <= t.capacity && Number(raw) !== saved(t.id)?.litres;
+      return edited.current.has(t.id) && isNumber(raw) && toLitres(t.id, raw) <= t.capacity && !isSaved(t.id, raw);
     });
     if (!ready.length) return;
     ready.forEach((t) => edited.current.delete(t.id));
-    dispatch({ type: "saveReadings", shift, values: Object.fromEntries(ready.map((t) => [t.id, Number(drafts[t.id])])) });
+    dispatch({
+      type: "saveReadings",
+      shift,
+      values: Object.fromEntries(ready.map((t) => [t.id, toLitres(t.id, drafts[t.id])])),
+      cm: Object.fromEntries(ready.filter((t) => units[t.id] === "cm").map((t) => [t.id, Number(drafts[t.id])])),
+    });
   };
   useSaveOnClose(() => save(data.tanks));
+
+  // Switching converts the number already there, so it keeps meaning the same level.
+  const setUnit = (tankId: string, unit: Unit) => {
+    localStorage.setItem(UNIT_KEY, unit);
+    if (unit === units[tankId]) return;
+    const raw = drafts[tankId];
+    const r = saved(tankId);
+    if (isNumber(raw)) {
+      const exact = isSaved(tankId, raw) ? (unit === "cm" ? r!.cm : r!.litres) : undefined;
+      const converted = exact ?? (unit === "cm" ? litresToCm(Number(raw)) : cmToLitres(Number(raw)));
+      setDrafts({ ...drafts, [tankId]: String(converted) });
+    }
+    setUnits({ ...units, [tankId]: unit });
+  };
 
   return (
     <div className="space-y-4 text-lg">
@@ -74,6 +116,7 @@ export function Readings({ shift }: { shift: Shift }) {
         const chem = data.chemicals.find((c) => c.id === tank.chemId)!;
         const raw = drafts[tank.id];
         const warn = warning(tank, raw);
+        const unit = units[tank.id];
         return (
           <div key={tank.id} className="card space-y-3 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -81,12 +124,14 @@ export function Readings({ shift }: { shift: Shift }) {
                 <label htmlFor={`r-${tank.id}`} className="text-xl font-extrabold">{name(chem)}</label>
                 <div className="text-sm text-muted">
                   {s.readings.last}:{" "}
-                  <span className="num font-bold">{tank.currentLitres} L</span>
+                  <span className="num font-bold">≈ {tank.currentLitres} / {tank.capacity} L</span>
                 </div>
               </div>
-              <div className="text-sm font-bold text-muted">
-                <span className="num">{tank.capacity} L</span>
-              </div>
+              {takesCm(tank) && (
+                <div role="group" aria-label={`${s.readings.unit}: ${name(chem)}`} className="w-32">
+                  <Segmented value={unit} onChange={(v) => setUnit(tank.id, v)} options={[{ value: "L", label: "L" }, { value: "cm", label: "cm" }]} />
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <input
@@ -96,14 +141,19 @@ export function Readings({ shift }: { shift: Shift }) {
                 step="any"
                 min="0"
                 value={raw}
-                onChange={(e) => { edited.current.add(tank.id); setDrafts({ ...drafts, [tank.id]: e.target.value }); }}
+                onChange={(e) => { edited.current.add(tank.id); typed.current.add(tank.id); setDrafts({ ...drafts, [tank.id]: e.target.value }); }}
                 onBlur={() => save([tank])}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                 className="field num text-xl font-black"
               />
-              <span className="shrink-0 rounded-xl bg-page px-3.5 py-3 text-base font-bold text-muted">L</span>
+              <span className="w-14 shrink-0 rounded-xl bg-page py-3 text-center text-base font-bold text-muted">{unit}</span>
             </div>
-            {raw !== "" && Number(raw) === saved(tank.id)?.litres && (
+            {unit === "cm" && (
+              <div className="text-sm font-bold text-muted">
+                {isNumber(raw) ? <span className="num">≈ {cmToLitres(Number(raw))} L</span> : s.readings.cmHint}
+              </div>
+            )}
+            {isSaved(tank.id, raw) && (
               <div role="status" className="flex items-center gap-1.5 text-sm font-bold text-ok">
                 <Check className="h-4 w-4" aria-hidden="true" />
                 {s.dialog.saved}

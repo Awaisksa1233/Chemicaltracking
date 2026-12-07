@@ -4,7 +4,8 @@ import { carsSince, expectedLitres, MAX_TANK_L, openCycle, round,
   splitCars, sumCars, totalCars, treatedCars } from "./calc";
 
 export type Action =
-  | { type: "saveReadings"; shift: Shift; values: Record<string, number> }
+  /** `values` are litres; `cm` holds the measured height for the tanks read that way. */
+  | { type: "saveReadings"; shift: Shift; values: Record<string, number>; cm?: Record<string, number> }
   | { type: "refill"; tankId: string; litres: number; cars: ProgramCounts | number; by: string; photo?: string }
   /** `confirm: false` keeps what was typed without marking the day as confirmed. */
   | { type: "saveCarDay"; cars: ProgramCounts; note: string; photo?: string; confirm?: boolean }
@@ -20,7 +21,8 @@ function apply(data: Data, action: Action): Data {
     case "saveReadings": {
       const ids = Object.keys(action.values);
       const fresh = ids.map((tankId) => {
-        return { tankId, date: data.today, shift: action.shift, litres: action.values[tankId] };
+        const cm = action.cm?.[tankId];
+        return { tankId, date: data.today, shift: action.shift, litres: action.values[tankId], ...(cm !== undefined && { cm }) };
       });
       const kept = data.readings.filter(
         (r) => !(r.date === data.today && r.shift === action.shift && ids.includes(r.tankId)),
@@ -36,9 +38,12 @@ function apply(data: Data, action: Action): Data {
     }
     case "refill": {
       const tank = data.tanks.find((t) => t.id === action.tankId)!;
-      const added = round(Math.min(action.litres, tank.capacity - tank.currentLitres));
+      // The refill is the record: an estimated level never shrinks it, only the tank size does.
+      const added = round(Math.min(action.litres, tank.capacity));
       if (!(added > 0)) return data;
       const chem = data.chemicals.find((c) => c.id === tank.chemId)!;
+      // If the estimate left too little room for what was added, the estimate was high.
+      const before = round(Math.min(tank.currentLitres, tank.capacity - added), 2);
       const open = openCycle(data, tank.id);
       const cycles = data.cycles.map((c) => {
         if (c !== open) return c;
@@ -48,18 +53,18 @@ function apply(data: Data, action: Action): Data {
         const cars = typeof action.cars === "number"
           ? splitCars(action.cars, totalCars(recorded) ? recorded : sumCars(data.carDays))
           : treatedCars(action.cars, chem);
-        return { ...c, end: data.today, closingL: tank.currentLitres, cars, totalOnly, expectedL: round(expectedLitres(cars, chem), 2) };
+        return { ...c, end: data.today, closingL: before, usedL: added, cars, totalOnly, expectedL: round(expectedLitres(cars, chem), 2) };
       });
       cycles.push({
         id: `cy-${tank.id}-${data.cycles.length + 1}`,
         tankId: tank.id,
         start: data.today,
-        openingL: tank.currentLitres,
+        openingL: before,
         refillL: added,
         refilledBy: action.by,
         photo: action.photo,
       });
-      const level = round(tank.currentLitres + added);
+      const level = round(before + added, 2);
       return {
         ...data,
         cycles,

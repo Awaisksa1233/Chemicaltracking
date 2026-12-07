@@ -20,6 +20,12 @@ npm run build   # type check and production build into dist/
 - `src/screens/` — one file per screen
 - `src/i18n.ts` — all text in English and Arabic
 
+## Levels and usage
+
+- **Usage comes from refills.** A cycle's usage is the litres added at the refill that ends it, so each score is most accurate when refills bring the tank back to about the same level. Cycles closed before this rule keep their reading-based figure.
+- **Opening and closing readings are estimates.** They set the level shown, the days left, the reorder date and the low-stock and possible-loss alerts, never usage.
+- Readings can be entered in litres or in cm measured from the floor (25 L jerrycan calibration: `cmToLitres` in `src/domain/calc.ts`).
+
 ## Backend (Cloudflare Worker + D1)
 
 The server keeps the site's data in one D1 row and applies the same actions the UI dispatches, using `src/domain/reducer.ts`. Saves carry a version number, so two people saving together are retried rather than overwritten. Without a server (plain `npm run dev`) the app still works from localStorage.

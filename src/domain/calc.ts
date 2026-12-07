@@ -7,6 +7,20 @@ export const MAX_TANK_L = 25;
 
 export const round = (n: number, dp = 1) => Math.round(n * 10 ** dp) / 10 ** dp;
 
+/**
+ * Calibration of the 25 L jerrycan, height measured from the floor to the liquid surface.
+ * The base tapers (8 cm per 5 L up to 16 cm); above it the wall is straight (15.5 cm per 10 L).
+ */
+export function cmToLitres(cm: number): number {
+  if (!(cm > 0)) return 0;
+  return round(cm <= 16 ? cm * (5 / 8) : 10 + (cm - 16) * (10 / 15.5), 2);
+}
+
+export function litresToCm(litres: number): number {
+  if (!(litres > 0)) return 0;
+  return round(litres <= 10 ? litres * (8 / 5) : 16 + (litres - 10) * (15.5 / 10), 2);
+}
+
 export function addDays(date: string, days: number): string {
   const d = new Date(date + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + days);
@@ -68,10 +82,13 @@ export function kBand(k: number): KBand {
 /** Below this expected volume a k value is noise (e.g. two refills on one day). */
 const MIN_EXPECTED_L = 0.5;
 
-/** Used = Opening + Refills − Closing. Meaningful for closed cycles only. */
+/**
+ * Used = litres added at the refill that ended the cycle. Cycles closed before that was recorded
+ * keep Opening + Refills − Closing. Meaningful for closed cycles only.
+ */
 export function cycleStats(cycle: Cycle) {
   const cars = cycle.cars ?? { p1: 0, p2: 0, p3: 0 };
-  const usedL = round(cycle.openingL + cycle.refillL - (cycle.closingL ?? 0));
+  const usedL = cycle.usedL ?? round(cycle.openingL + cycle.refillL - (cycle.closingL ?? 0));
   const total = totalCars(cars);
   const expectedL = cycle.expectedL ?? 0;
   return {

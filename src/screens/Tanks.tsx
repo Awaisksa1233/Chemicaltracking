@@ -3,7 +3,7 @@ import { Pill, StatusBadge } from "../components/ui";
 import { PROGRAMS } from "../data/mock";
 import { useOps } from "../data/ops";
 import { isOverdue, siteTime, type Task } from "../domain/ops";
-import { lastLevelDate, tankMetrics, totalCars } from "../domain/calc";
+import { lastLevelDate, litresToCm, MAX_TANK_L, tankMetrics, totalCars } from "../domain/calc";
 import { canDo, isFull } from "../domain/permissions";
 import { go } from "../router";
 import { useStore } from "../store";
@@ -106,7 +106,7 @@ export function Tanks() {
                   <div className="text-sm font-medium text-muted">{s.stage[m.chem.stage]}</div>
                 </div>
                 <StatusBadge status={m.status} />
-                <TankGauge pct={m.pct} color={BAR_COLOR[m.status]} />
+                <TankGauge litres={tank.currentLitres} capacity={tank.capacity} color={BAR_COLOR[m.status]} />
                 <div className="num text-2xl font-black">{m.pct}%</div>
                 <div className="text-base font-bold">
                   <span className="num">{tank.currentLitres} L</span>{" "}
@@ -128,18 +128,38 @@ export function Tanks() {
   );
 }
 
-/** A drum filled to `pct`, with quarter marks. Decorative: the numbers beside it say the same. */
-function TankGauge({ pct, color }: { pct: number; color: string }) {
+/** Heights of the 5, 10, 15, 20 and 25 L marks on the jerrycan. */
+const CM_MARKS = [5, 10, 15, 20, 25].map(litresToCm);
+
+/**
+ * A drum with the jerrycan's cm lines, filled to the height the liquid would stand at.
+ * Other sizes have no calibration and get quarter marks. Decorative: the numbers beside it say the level.
+ */
+function TankGauge({ litres, capacity, color }: { litres: number; capacity: number; color: string }) {
+  const calibrated = capacity === MAX_TANK_L;
+  const full = calibrated ? litresToCm(capacity) : capacity;
+  const level = calibrated ? litresToCm(litres) : litres;
+  const height = full > 0 ? Math.max(0, Math.min(100, (level / full) * 100)) : 0;
   return (
     <div className="flex flex-col items-center" aria-hidden="true">
       <div className="h-2.5 w-10 rounded-t-md border-2 border-b-0 border-muted bg-surface" />
       <div className="relative h-36 w-24 overflow-hidden rounded-2xl border-2 border-muted bg-page sm:h-40 sm:w-28">
-        <div className={`absolute inset-x-0 bottom-0 ${color}`} style={{ height: `${Math.max(0, Math.min(100, pct))}%` }}>
+        <div className={`absolute inset-x-0 bottom-0 ${color}`} style={{ height: `${height}%` }}>
           <div className="h-1.5 w-full bg-white/30" />
         </div>
-        {[25, 50, 75].map((mark) => (
-          <div key={mark} className="absolute end-0 w-4 border-t-2 border-muted" style={{ bottom: `${mark}%` }} />
-        ))}
+        {calibrated
+          ? CM_MARKS.map((cm) => {
+            const top = cm === full;
+            return (
+              <div key={cm} className={`absolute end-0 flex items-center gap-1 ${top ? "top-0.5 pe-4" : "translate-y-1/2"}`} style={top ? undefined : { bottom: `${(cm / full) * 100}%` }}>
+                <span dir="ltr" className="rounded bg-surface px-1 text-[10px] font-bold leading-3 text-muted">{cm} cm</span>
+                {!top && <span className={`w-3 border-t-2 ${level >= cm ? "border-white" : "border-muted"}`} />}
+              </div>
+            );
+          })
+          : [25, 50, 75].map((mark) => (
+            <div key={mark} className="absolute end-0 w-4 border-t-2 border-muted" style={{ bottom: `${mark}%` }} />
+          ))}
       </div>
     </div>
   );

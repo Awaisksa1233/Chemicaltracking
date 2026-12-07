@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMockData } from "../data/mock";
-import { carsSince, closedCycles, cycleStats, kBand, openCycle, tankMetrics } from "./calc";
+import { carsSince, closedCycles, cmToLitres, cycleStats, kBand, litresToCm, openCycle, tankMetrics } from "./calc";
 import { reducer, rollDay } from "./reducer";
 
 describe("mock data", () => {
@@ -47,15 +47,37 @@ describe("actions", () => {
   it("refill closes the cycle, opens a new one and clears the stock alert", () => {
     const before = createMockData();
     const cars = carsSince(before, openCycle(before, "t1")!.start);
-    const after = reducer(before, { type: "refill", tankId: "t1", litres: 20, cars, by: "Test" });
+    const after = reducer(before, { type: "refill", tankId: "t1", litres: 17, cars, by: "Test" });
     expect(closedCycles(after, "t1")).toHaveLength(closedCycles(before, "t1").length + 1);
-    expect(after.tanks[0].currentLitres).toBe(23.2);
-    expect(openCycle(after, "t1")).toMatchObject({ openingL: 3.2, refillL: 20 });
+    expect(after.tanks[0].currentLitres).toBe(20.2);
+    expect(openCycle(after, "t1")).toMatchObject({ openingL: 3.2, refillL: 17 });
     expect(kBand(cycleStats(closedCycles(after, "t1").at(-1)!).k!)).toBe("good");
     expect(after.alerts.find((a) => a.type === "critical" && a.tankId === "t1")).toMatchObject({
       status: "resolved",
       auto: true,
     });
+  });
+  it("takes usage from the refill, whatever the readings said", () => {
+    const refill = { type: "refill", tankId: "t1", litres: 12, cars: 100, by: "Test" } as const;
+    const read = reducer(createMockData(), { type: "saveReadings", shift: "closing", values: { t1: 20 } });
+    for (const data of [createMockData(), read]) {
+      expect(cycleStats(closedCycles(reducer(data, refill), "t1").at(-1)!).usedL).toBe(12);
+    }
+  });
+  it("leaves the usage of cycles recorded before this rule as it was", () => {
+    const cycle = { id: "old", tankId: "t1", start: "2026-11-01", end: "2026-11-09", openingL: 2.5, refillL: 20, closingL: 4, refilledBy: "Test" };
+    expect(cycleStats(cycle).usedL).toBe(18.5);
+  });
+  it("keeps a refill larger than the estimated room and corrects the estimate", () => {
+    const after = reducer(createMockData(), { type: "refill", tankId: "t2", litres: 20, cars: { p1: 0, p2: 100, p3: 50 }, by: "Test" });
+    expect(openCycle(after, "t2")).toMatchObject({ openingL: 5, refillL: 20 });
+    expect(after.tanks[1].currentLitres).toBe(25);
+  });
+  it("stores the measured height with a reading taken in cm", () => {
+    const after = reducer(createMockData(), { type: "saveReadings", shift: "opening", values: { t1: 5, t2: 7 }, cm: { t1: 8 } });
+    const today = after.readings.filter((r) => r.date === after.today);
+    expect(today[0]).toMatchObject({ litres: 5, cm: 8 });
+    expect(today[1]).not.toHaveProperty("cm");
   });
   it("refill counts only the programs that use the chemical", () => {
     // Microwax (t4) is not used by the first program.
@@ -103,6 +125,15 @@ describe("actions", () => {
     const m = tankMetrics(data, data.tanks[0]);
     expect(m.status).toBe("critical");
     expect(m.daysLeft!).toBeLessThan(3);
+  });
+});
+
+describe("jerrycan height", () => {
+  it("converts cm to litres as the calibration guide does", () => {
+    const table = [[0, 0], [2, 1.25], [8, 5], [16, 10], [18, 11.29], [22, 13.87], [23.75, 15], [26, 16.45], [31.5, 20], [34, 21.61], [38, 24.19], [39.25, 25]];
+    for (const [cm, litres] of table) expect(cmToLitres(cm)).toBe(litres);
+    expect(cmToLitres(-3)).toBe(0);
+    for (const litres of [0, 3.2, 10, 17.8, 25]) expect(cmToLitres(litresToCm(litres))).toBeCloseTo(litres, 1);
   });
 });
 

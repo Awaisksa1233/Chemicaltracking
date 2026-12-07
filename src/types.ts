@@ -34,8 +34,8 @@ export interface Tank {
 }
 
 /**
- * A cycle runs from one refill to the next. `openingL` is the level just before
- * the refill, `refillL` what was added. Open cycles have no `end`.
+ * A cycle runs from one refill to the next. `refillL` is what was added, `openingL` the
+ * estimated level just before it. Open cycles have no `end`.
  */
 export interface Cycle {
   id: string;
@@ -48,6 +48,8 @@ export interface Cycle {
   photo?: string;
   end?: string;
   closingL?: number;
+  /** Litres added at the refill that ended the cycle. Missing on cycles closed before this was recorded. */
+  usedL?: number;
   cars?: ProgramCounts;
   expectedL?: number;
   /** Only a total was entered, so the per-program split in `cars` is an estimate. */
@@ -58,7 +60,10 @@ export interface Reading {
   tankId: string;
   date: string;
   shift: Shift;
+  /** An estimate: used for the level and warnings, never for usage. */
   litres: number;
+  /** Set when the level was measured as a height from the floor; `litres` is converted from it. */
+  cm?: number;
 }
 
 export interface CarDay {
