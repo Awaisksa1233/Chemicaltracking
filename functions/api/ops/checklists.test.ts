@@ -52,6 +52,28 @@ describe("checklists", () => {
     expect(undone.body.run.completedAt).toBeNull();
   });
 
+  it("removing the last photo of a ticked photo item unticks it and reopens the run", async () => {
+    const { t } = await withTemplate();
+    const load = async () => (await t.call(checklists.onRequestGet, "GET", "/api/ops/checklists", t.khalid.cookie)).body.runs[0];
+    const [plain, proof] = (await load()).items;
+    const tick = (id: number) => t.call(items.onRequestPatch, "PATCH", `/api/ops/checklist-items/${id}`, t.khalid.cookie, { done: true });
+    const add = async () => (await t.call(attachments.onRequestPost, "POST", "/api/ops/attachments", t.khalid.cookie, { entityType: "run_item", entityId: proof.id, url: PHOTO })).body.photo.id;
+    const remove = (id: number) => t.call(attachments.onRequestDelete, "DELETE", `/api/ops/attachments/${id}`, t.khalid.cookie);
+    const first = await add();
+    const second = await add();
+    await tick(plain.id);
+    await tick(proof.id);
+
+    await remove(first);
+    expect((await load()).items[1].done).toBe(true); // one photo is still there
+    await remove(second);
+    const after = await load();
+    expect(after.items[1]).toMatchObject({ done: false, doneAt: null, doneByName: null });
+    expect(after.items[0].done).toBe(true);
+    expect(after.completedAt).toBeNull();
+    expect((await tick(proof.id)).status).toBe(400);
+  });
+
   it("editing a template changes later days but not the wording already copied into a run", async () => {
     const { t, template } = await withTemplate();
     await t.call(checklists.onRequestGet, "GET", "/api/ops/checklists", t.khalid.cookie);

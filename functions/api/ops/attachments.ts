@@ -1,6 +1,6 @@
 import { canOps } from "../../../src/domain/permissions";
 import type { EntityType } from "../../../src/domain/ops";
-import type { Env } from "../../_lib/db";
+import type { D1Like, Env } from "../../_lib/db";
 import { fail, ok, readJson, requireUser } from "../../_lib/http";
 import { ENTITY_TYPES, exists, inspectionItemOpen, nowIso, photoKeyFromUrl, posInt, text, toAttachment } from "../../_lib/ops";
 
@@ -28,6 +28,17 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
   return ok({ photo: toAttachment(created!) });
 };
 
+/** A checklist item that needs a photo cannot stay ticked without one; its checklist is then unfinished again. */
+async function untickWithoutProof(db: D1Like, itemId: number): Promise<void> {
+  const undone = await db.prepare(
+    `UPDATE run_items SET done = 0, done_by = NULL, done_at = NULL WHERE id = ? AND requires_photo = 1 AND done = 1
+     AND NOT EXISTS (SELECT 1 FROM attachments WHERE entity_type = 'run_item' AND entity_id = ?)`,
+  ).bind(itemId, itemId).run();
+  if (!undone.meta.changes) return;
+  await db.prepare("UPDATE checklist_runs SET completed_by = NULL, completed_at = NULL WHERE id = (SELECT run_id FROM run_items WHERE id = ?)")
+    .bind(itemId).run();
+}
+
 /** DELETE /api/ops/attachments/:id — whoever added the photo, or a manager. */
 export const onRequestDelete = async ({ request, env, params }: Ctx): Promise<Response> => {
   const auth = await requireUser(request, env);
@@ -42,5 +53,6 @@ export const onRequestDelete = async ({ request, env, params }: Ctx): Promise<Re
   if (!allowed) return fail("Not allowed", 403);
   await env.DB.prepare("DELETE FROM attachments WHERE id = ?").bind(Number(params.id)).run();
   await env.PHOTOS.delete(row.photo_key).catch(() => undefined);
+  if (row.entity_type === "run_item") await untickWithoutProof(env.DB, row.entity_id);
   return ok({ ok: true });
 };
