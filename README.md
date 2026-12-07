@@ -1,6 +1,6 @@
 # Rush Wash — Chemical & Tank Operations
 
-React + TypeScript app (EN/AR, light/dark) for the whole site team: chemical and tank operations, plus to-dos, checklists, issues and supplies. The chemical part runs on demo data until a server is connected; the team modules need the server.
+React + TypeScript app (EN/AR, light/dark) for the whole site team: chemical and tank operations, plus to-dos, checklists, inspections, issues and supplies. The chemical part runs on demo data until a server is connected; the team modules need the server.
 
 ```
 npm install
@@ -55,6 +55,7 @@ Unlike the chemical data (one JSON row), these use their own D1 tables and small
 | --- | --- | --- |
 | To-Do (`tasks`) | Tasks with priority, due date, assignee, comments and photos | Assign to others, delete; edit tasks made by others |
 | Checklists | Each active template gets a copy per day (created on first open); items can require a photo; unfinished past days show as missed | Edit templates (Setup → Checklists) |
+| Inspections | Started when needed from an inspection type; each item is rated pass, fail or N/A with note and photos; score is passes out of passes and fails; submitted ones are locked; a failed item can be reported as an issue. Crew can only view | Edit inspection types (Setup → Inspections), change others' drafts, delete submitted ones. Team Leaders and up carry them out |
 | Issues | Anyone reports a problem with photos; anyone takes it on; can spawn a task | Resolve, reopen, assign to others, delete |
 | Supplies | Stock with every change logged, minimum levels, order requests (requested → ordered → received adds stock once) | Catalog edits, mark ordered/received |
 

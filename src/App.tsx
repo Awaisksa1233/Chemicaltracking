@@ -1,5 +1,5 @@
 import {
-  Beaker, Home as HomeIcon, Languages, LogOut, Moon, ClipboardCheck, ListTodo, Package, Wrench, Sun, type LucideIcon,
+  Beaker, Home as HomeIcon, Languages, LogOut, Moon, ClipboardCheck, ClipboardList, ListTodo, Package, Wrench, Sun, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { go, useRoute, type Screen } from "./router";
@@ -9,6 +9,7 @@ import { Checklists } from "./screens/Checklists";
 import { Dashboard } from "./screens/Dashboard";
 import { Detail } from "./screens/Detail";
 import { Home } from "./screens/Home";
+import { Inspections } from "./screens/Inspections";
 import { Tanks } from "./screens/Tanks";
 import { Issues } from "./screens/Issues";
 import { Login } from "./screens/Login";
@@ -21,11 +22,11 @@ import { useStore } from "./store";
 import type { Role } from "./types";
 import { isFull } from "./domain/permissions";
 
-/** The one navigation: five everyday items plus "Chem", which groups the tank screens. */
-type Tab = "home" | "tasks" | "checklists" | "issues" | "supplies" | "chem";
-const TABS: Tab[] = ["home", "tasks", "checklists", "issues", "supplies", "chem"];
+/** The one navigation: six everyday items plus "Chem", which groups the tank screens. */
+type Tab = "home" | "tasks" | "checklists" | "inspections" | "issues" | "supplies" | "chem";
+const TABS: Tab[] = ["home", "tasks", "checklists", "inspections", "issues", "supplies", "chem"];
 const TAB_ICONS: Record<Tab, LucideIcon> = {
-  home: HomeIcon, tasks: ListTodo, checklists: ClipboardCheck, issues: Wrench, supplies: Package, chem: Beaker,
+  home: HomeIcon, tasks: ListTodo, checklists: ClipboardCheck, inspections: ClipboardList, issues: Wrench, supplies: Package, chem: Beaker,
 };
 
 // Screens that live under "Chem", shown as sub-tabs. With a server, the role comes from the signed-in
@@ -63,7 +64,7 @@ export function App() {
 function Shell() {
   const { data, role, setRole, lang, setLang, dark, setDark, s, user, logout, synced } = useStore();
   const route = useRoute();
-  const allowed: Screen[] = ["home", "dashboard", "tasks", "checklists", "issues", "supplies", ...CHEM[role]];
+  const allowed: Screen[] = ["home", "dashboard", "tasks", "checklists", "inspections", "issues", "supplies", ...CHEM[role]];
   const screen: Screen = route.screen && allowed.includes(route.screen) ? route.screen : "home";
   const tab = tabOf(screen);
   const openCount = data.alerts.filter((a) => a.status === "open").length;
@@ -200,13 +201,14 @@ function Shell() {
         {screen === "alerts" && <Alerts />}
         {screen === "tasks" && <Tasks />}
         {screen === "checklists" && <Checklists />}
+        {screen === "inspections" && <Inspections id={route.param} />}
         {screen === "issues" && <Issues />}
         {screen === "supplies" && <Supplies />}
         {!synced && <p className="mt-8 text-center text-xs text-muted">{s.mockNote}</p>}
       </main>
 
       {/* Phone navigation: the same items as the top row */}
-      <nav aria-label={s.navLabelMobile} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <nav aria-label={s.navLabelMobile} className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-[repeat(7,minmax(0,auto))] border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] sm:hidden">
         {TABS.map((t) => {
           const Icon = TAB_ICONS[t];
           return (

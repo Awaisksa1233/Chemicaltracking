@@ -18,7 +18,7 @@ const en = {
   nav: {
     home: "Home", tanks: "Tanks", readings: "Reading Entry", refill: "Refill Entry", cars: "Daily Car Count",
     detail: "Tank Detail", dashboard: "Manager Dashboard", setup: "Setup", alerts: "Alerts",
-    tasks: "To-Do", checklists: "Checklists", issues: "Issues", supplies: "Supplies",
+    tasks: "To-Do", checklists: "Checklists", inspections: "Inspections", issues: "Issues", supplies: "Supplies",
   },
   more: "More",
   close: "Close menu",
@@ -30,7 +30,7 @@ const en = {
   navShort: {
     home: "Home", tanks: "Tanks", readings: "Readings", refill: "Refill", cars: "Cars", detail: "Tank",
     dashboard: "Dashboard", setup: "Setup", alerts: "Alerts",
-    tasks: "To-Do", checklists: "Lists", issues: "Issues", supplies: "Supplies",
+    tasks: "To-Do", checklists: "Lists", inspections: "Inspect", issues: "Issues", supplies: "Supplies",
   },
   status: { ok: "OK", low: "Low", critical: "Critical" },
   severity: { high: "High", medium: "Medium", low: "Low" },
@@ -61,7 +61,7 @@ const en = {
     unconfirmed: "Today's car count is not confirmed", myTasks: "tasks assigned to you", overdue: "overdue",
     modules: "Your workspace",
     desc: {
-      tasks: "Your to-dos and assignments", checklists: "Opening, closing and routine checks",
+      tasks: "Your to-dos and assignments", checklists: "Opening, closing and routine checks", inspections: "Scored walk-throughs with photos",
       issues: "Report and track equipment faults", supplies: "Request and follow supply orders",
       chem: "Tanks, readings, refills and car counts",
     },
@@ -179,7 +179,7 @@ const ar: Strings = {
   nav: {
     home: "الرئيسية", tanks: "الخزانات", readings: "إدخال القراءات", refill: "تسجيل التعبئة", cars: "عدد السيارات اليومي",
     detail: "تفاصيل الخزان", dashboard: "لوحة المدير", setup: "الإعدادات", alerts: "التنبيهات",
-    tasks: "المهام", checklists: "قوائم المراجعة", issues: "الأعطال", supplies: "المستلزمات",
+    tasks: "المهام", checklists: "قوائم المراجعة", inspections: "التفتيش", issues: "الأعطال", supplies: "المستلزمات",
   },
   more: "المزيد",
   close: "إغلاق القائمة",
@@ -191,7 +191,7 @@ const ar: Strings = {
   navShort: {
     home: "الرئيسية", tanks: "الخزانات", readings: "القراءات", refill: "التعبئة", cars: "السيارات", detail: "الخزان",
     dashboard: "اللوحة", setup: "الإعدادات", alerts: "التنبيهات",
-    tasks: "المهام", checklists: "القوائم", issues: "الأعطال", supplies: "المستلزمات",
+    tasks: "المهام", checklists: "القوائم", inspections: "التفتيش", issues: "الأعطال", supplies: "المستلزمات",
   },
   status: { ok: "جيد", low: "منخفض", critical: "حرج" },
   severity: { high: "عالية", medium: "متوسطة", low: "منخفضة" },
@@ -222,7 +222,7 @@ const ar: Strings = {
     unconfirmed: "عدد السيارات اليوم غير مؤكد", myTasks: "مهام مسندة إليك", overdue: "متأخرة",
     modules: "مساحة عملك",
     desc: {
-      tasks: "مهامك وتكليفاتك", checklists: "فحوصات الافتتاح والإغلاق والفحوصات الدورية",
+      tasks: "مهامك وتكليفاتك", checklists: "فحوصات الافتتاح والإغلاق والفحوصات الدورية", inspections: "جولات تفتيش بتقييم وصور",
       issues: "الإبلاغ عن أعطال المعدات ومتابعتها", supplies: "طلب المستلزمات ومتابعة الطلبات",
       chem: "الخزانات والقراءات والتعبئة وعدد السيارات",
     },

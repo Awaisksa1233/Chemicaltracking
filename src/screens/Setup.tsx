@@ -7,9 +7,10 @@ import { MAX_TANK_L, round } from "../domain/calc";
 import { useConfirm } from "../components/Dialog";
 import { useStore } from "../store";
 import { ChecklistTemplates } from "./ChecklistTemplates";
+import { InspectionTemplates } from "./InspectionTemplates";
 import { Users } from "./Users";
 
-type Tab = "chemicals" | "programs" | "checklists" | "users";
+type Tab = "chemicals" | "programs" | "checklists" | "inspections" | "users";
 
 export function Setup() {
   const { dispatch, s, synced } = useStore();
@@ -36,12 +37,13 @@ export function Setup() {
         options={[
           { value: "chemicals", label: s.setup.tabChemicals },
           { value: "programs", label: s.setup.tabPrograms },
-          ...(synced ? [{ value: "checklists" as const, label: s.ops.checklists.tab }, { value: "users" as const, label: s.users.tab }] : []),
+          ...(synced ? [{ value: "checklists" as const, label: s.ops.checklists.tab }, { value: "inspections" as const, label: s.ops.inspections.title }, { value: "users" as const, label: s.users.tab }] : []),
         ]}
       />
       {tab === "chemicals" && <Chemicals />}
       {tab === "programs" && <Programs />}
       {tab === "checklists" && <ChecklistTemplates />}
+      {tab === "inspections" && <InspectionTemplates />}
       {tab === "users" && <Users />}
     </div>
   );
