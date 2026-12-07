@@ -132,35 +132,40 @@ export function Tanks() {
 const CM_MARKS = [5, 10, 15, 20, 25].map(litresToCm);
 
 /**
- * A drum with the jerrycan's cm lines, filled to the height the liquid would stand at.
- * Other sizes have no calibration and get quarter marks. Decorative: the numbers beside it say the level.
+ * A drum filled to the height the liquid would stand at, with the jerrycan's cm scale beside it.
+ * Other sizes have no calibration and get quarter marks. Decorative: the numbers below say the level.
  */
 function TankGauge({ litres, capacity, color }: { litres: number; capacity: number; color: string }) {
   const calibrated = capacity === MAX_TANK_L;
   const full = calibrated ? litresToCm(capacity) : capacity;
   const level = calibrated ? litresToCm(litres) : litres;
   const height = full > 0 ? Math.max(0, Math.min(100, (level / full) * 100)) : 0;
+  const marks = calibrated ? CM_MARKS : [0.25, 0.5, 0.75].map((part) => part * full);
+  const at = (mark: number) => ({ bottom: `${(mark / full) * 100}%` });
   return (
-    <div className="flex flex-col items-center" aria-hidden="true">
-      <div className="h-2.5 w-10 rounded-t-md border-2 border-b-0 border-muted bg-surface" />
-      <div className="relative h-36 w-24 overflow-hidden rounded-2xl border-2 border-muted bg-page sm:h-40 sm:w-28">
-        <div className={`absolute inset-x-0 bottom-0 ${color}`} style={{ height: `${height}%` }}>
-          <div className="h-1.5 w-full bg-white/30" />
-        </div>
-        {calibrated
-          ? CM_MARKS.map((cm) => {
-            const top = cm === full;
-            return (
-              <div key={cm} className={`absolute end-0 flex items-center gap-1 ${top ? "top-0.5 pe-4" : "translate-y-1/2"}`} style={top ? undefined : { bottom: `${(cm / full) * 100}%` }}>
-                <span dir="ltr" className="rounded bg-surface px-1 text-[10px] font-bold leading-3 text-muted">{cm} cm</span>
-                {!top && <span className={`w-3 border-t-2 ${level >= cm ? "border-white" : "border-muted"}`} />}
-              </div>
-            );
-          })
-          : [25, 50, 75].map((mark) => (
-            <div key={mark} className="absolute end-0 w-4 border-t-2 border-muted" style={{ bottom: `${mark}%` }} />
+    <div className="flex items-end justify-center" aria-hidden="true">
+      {/* Balances the scale so the drum stays centred in the card. */}
+      {calibrated && <div className="w-8 sm:w-11" />}
+      <div className="flex flex-col items-center">
+        <div className="h-2.5 w-10 rounded-t-md border-2 border-b-0 border-muted bg-surface" />
+        <div className="relative h-36 w-20 overflow-hidden rounded-2xl border-2 border-muted bg-page sm:h-40 sm:w-28">
+          <div className={`absolute inset-x-0 bottom-0 ${color}`} style={{ height: `${height}%` }}>
+            <div className="h-1.5 w-full bg-white/30" />
+          </div>
+          {marks.filter((mark) => mark < full).map((mark) => (
+            <div key={mark} className={`absolute end-0 w-3 translate-y-1/2 border-t-2 ${level >= mark ? "border-white" : "border-muted"}`} style={at(mark)} />
           ))}
+        </div>
       </div>
+      {calibrated && (
+        // The 2px bottom margin matches the drum's border, so each number sits level with its line.
+        <div className="relative mb-0.5 h-[8.75rem] w-8 text-[11px] font-bold leading-none text-muted sm:h-[9.75rem] sm:w-11">
+          {marks.map((cm) => (
+            <span key={cm} className="absolute start-1.5 translate-y-1/2" style={at(cm)}><span className="num">{cm}</span></span>
+          ))}
+          <span className="absolute bottom-0 start-1.5 font-medium">cm</span>
+        </div>
+      )}
     </div>
   );
 }
