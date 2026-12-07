@@ -12,6 +12,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     return ok(await applyAction(env.DB, body, auth.user));
   } catch (e) {
     const conflict = e instanceof Error && e.message === "conflict";
+    // Logged so Cloudflare Issues gets the cause and stack. A conflict is expected and just retried.
+    if (!conflict) console.error(e);
     return fail(conflict ? "Busy, try again" : "Could not save", conflict ? 409 : 500);
   }
 };

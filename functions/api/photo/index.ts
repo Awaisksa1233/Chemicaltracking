@@ -28,7 +28,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const id = crypto.randomUUID();
   try {
     await env.PHOTOS.put(`photos/${id}`, bytes.buffer, { httpMetadata: { contentType: type } });
-  } catch {
+  } catch (e) {
+    console.error(e);
     return fail("Could not save the photo", 500);
   }
   return ok({ url: `/api/photo/${id}` });
