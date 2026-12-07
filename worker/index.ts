@@ -92,8 +92,6 @@ async function route(request: Request, env: Env): Promise<Response> {
   {
     if (crossOrigin(request)) return Response.json({ error: "Cross-site request refused" }, { status: 403 });
     const path = new URL(request.url).pathname;
-    // TEMPORARY: checks that Cloudflare Issues records a 5xx. Remove after the test.
-    if (path === "/api/test-error-7f3a91") throw new Error("Deliberate test error for Cloudflare Issues");
     for (const [pattern, mod] of ROUTES) {
       const match = pattern.exec(path);
       if (!match) continue;
