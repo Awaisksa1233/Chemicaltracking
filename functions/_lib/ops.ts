@@ -1,13 +1,15 @@
 /** Helpers shared by the team-operations endpoints. */
 import { isDate, type Attachment, type Comment, type EntityType } from "../../src/domain/ops";
+import { canOps } from "../../src/domain/permissions";
+import type { Role } from "../../src/types";
 import type { D1Like, Env } from "./db";
 
 export { SITE_TZONE, siteDate } from "../../src/domain/ops";
 
 export const nowIso = () => new Date().toISOString();
 
-export const ENTITY_TYPES: EntityType[] = ["task", "issue", "run_item"];
-export const ENTITY_TABLE: Record<EntityType, string> = { task: "tasks", issue: "issues", run_item: "run_items" };
+export const ENTITY_TYPES: EntityType[] = ["task", "issue", "run_item", "inspection_item"];
+export const ENTITY_TABLE: Record<EntityType, string> = { task: "tasks", issue: "issues", run_item: "run_items", inspection_item: "inspection_items" };
 
 const PHOTO_URL = /^\/api\/photo\/([0-9a-f-]{36})$/;
 /** The R2 key for a photo path, or null if it is not one of ours. */
@@ -69,6 +71,17 @@ export async function commentsFor(db: D1Like, type: EntityType, id: number): Pro
      FROM comments c LEFT JOIN users u ON u.id = c.user_id WHERE c.entity_type = ? AND c.entity_id = ? ORDER BY c.id`,
   ).bind(type, id).all<{ id: number; body: string; user_id: number | null; created_at: string; by_name: string | null }>();
   return rows.results.map((r) => ({ id: r.id, body: r.body, by: r.by_name ?? "", byId: r.user_id, at: r.created_at }));
+}
+
+/**
+ * Whether this person may change an inspection item (its rating, note or photos): only while the
+ * inspection is a draft, and only the person who started it or a manager.
+ */
+export async function inspectionItemOpen(db: D1Like, itemId: number, user: { id: number; role: Role }): Promise<boolean> {
+  const row = await db.prepare(
+    "SELECT n.started_by, n.submitted_at FROM inspection_items i JOIN inspections n ON n.id = i.inspection_id WHERE i.id = ?",
+  ).bind(itemId).first<{ started_by: number | null; submitted_at: string | null }>();
+  return !!row && !row.submitted_at && canOps(user.role, "inspect") && (row.started_by === user.id || canOps(user.role, "anyEdit"));
 }
 
 /** Removes a record's photos (and the files in R2) and comments. Call before deleting the record. */

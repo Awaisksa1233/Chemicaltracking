@@ -21,19 +21,20 @@ export function canDo(role: Role, action: Action["type"]): boolean {
 
 /**
  * Team-operations rules. Anyone signed in may add their own tasks, complete any task, comment, attach
- * photos, tick checklists, report issues and adjust stock. Crew cannot request supply orders.
+ * photos, tick checklists, report issues and adjust stock. Crew cannot request supply orders or carry
+ * out inspections.
  * Supervisors may also assign tasks to others. The rest is full-access work.
  */
 export type OpsOp =
   | "taskAssignOthers" | "taskDelete" | "templateEdit" | "issueResolve" | "issueDelete"
-  | "supplyEdit" | "orderManage" | "orderRequest" | "anyEdit";
+  | "supplyEdit" | "orderManage" | "orderRequest" | "anyEdit" | "inspect";
 
 const FULL_OPS: OpsOp[] = ["taskDelete", "templateEdit", "issueResolve", "issueDelete", "supplyEdit", "orderManage", "anyEdit"];
 
 export function canOps(role: Role, op: OpsOp): boolean {
   if (isFull(role)) return true;
   if (op === "taskAssignOthers") return role === "supervisor";
-  if (op === "orderRequest") return role !== "crew";
+  if (op === "orderRequest" || op === "inspect") return role !== "crew";
   return !FULL_OPS.includes(op);
 }
 

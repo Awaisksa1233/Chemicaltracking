@@ -12,6 +12,9 @@ import * as opsChecklistItems from "../functions/api/ops/checklist-items";
 import * as opsChecklistTemplates from "../functions/api/ops/checklist-templates";
 import * as opsChecklists from "../functions/api/ops/checklists";
 import * as opsComments from "../functions/api/ops/comments";
+import * as opsInspectionItems from "../functions/api/ops/inspection-items";
+import * as opsInspectionTemplates from "../functions/api/ops/inspection-templates";
+import * as opsInspections from "../functions/api/ops/inspections";
 import * as opsIssues from "../functions/api/ops/issues";
 import * as opsSummary from "../functions/api/ops/summary";
 import * as opsSupplies from "../functions/api/ops/supplies";
@@ -40,6 +43,9 @@ const ROUTES: [RegExp, Module][] = [
   [/^\/api\/ops\/checklist-items\/(\d+)$/, opsChecklistItems as Module],
   [/^\/api\/ops\/checklist-templates(?:\/(\d+))?$/, opsChecklistTemplates as Module],
   [/^\/api\/ops\/comments(?:\/(\d+))?$/, opsComments as Module],
+  [/^\/api\/ops\/inspections(?:\/(\d+))?$/, opsInspections as Module],
+  [/^\/api\/ops\/inspection-items\/(\d+)$/, opsInspectionItems as Module],
+  [/^\/api\/ops\/inspection-templates(?:\/(\d+))?$/, opsInspectionTemplates as Module],
   [/^\/api\/ops\/issues(?:\/(\d+))?$/, opsIssues as Module],
   [/^\/api\/ops\/summary$/, opsSummary as Module],
   [/^\/api\/ops\/supplies(?:\/(\d+))?$/, opsSupplies as Module],

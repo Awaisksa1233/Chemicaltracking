@@ -1,4 +1,4 @@
-import { AlertTriangle, Beaker, CheckCircle2, ClipboardCheck, ListTodo, Package, Wrench, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Beaker, CheckCircle2, ClipboardCheck, ClipboardList, ListTodo, Package, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Pill } from "../components/ui";
 import { useOps } from "../data/ops";
@@ -7,9 +7,10 @@ import { tankMetrics } from "../domain/calc";
 import { go, type Screen } from "../router";
 import { useStore } from "../store";
 
-const MODULES: { id: Screen; key: "tasks" | "checklists" | "issues" | "supplies" | "chem"; Icon: LucideIcon }[] = [
+const MODULES: { id: Screen; key: "tasks" | "checklists" | "inspections" | "issues" | "supplies" | "chem"; Icon: LucideIcon }[] = [
   { id: "tasks", key: "tasks", Icon: ListTodo },
   { id: "checklists", key: "checklists", Icon: ClipboardCheck },
+  { id: "inspections", key: "inspections", Icon: ClipboardList },
   { id: "issues", key: "issues", Icon: Wrench },
   { id: "supplies", key: "supplies", Icon: Package },
   { id: "tanks", key: "chem", Icon: Beaker },

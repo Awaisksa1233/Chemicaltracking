@@ -15,7 +15,7 @@ export function siteTime(iso: string, part: "both" | "date" | "time" = "both"): 
   return part === "date" ? siteDate(at) : part === "time" ? time : `${siteDate(at)} ${time}`;
 }
 
-export type EntityType = "task" | "issue" | "run_item";
+export type EntityType = "task" | "issue" | "run_item" | "inspection_item";
 
 export interface Attachment {
   id: number;
@@ -150,6 +150,41 @@ export function compareIssues(a: Issue, b: Issue): number {
   if (a.status === "resolved") return (b.resolvedAt ?? "").localeCompare(a.resolvedAt ?? "");
   return ISSUE_SEVERITIES.indexOf(a.severity) - ISSUE_SEVERITIES.indexOf(b.severity) || a.id - b.id;
 }
+
+// ---- Inspections ----
+
+export type InspectionResult = "pass" | "fail" | "na";
+export const INSPECTION_RESULTS: InspectionResult[] = ["pass", "fail", "na"];
+
+export interface InspectionTemplate { id: number; name: string; active: boolean; items: string[] }
+
+export interface InspectionSummary {
+  id: number;
+  name: string;
+  startedById: number | null;
+  startedByName: string | null;
+  startedAt: string;
+  submittedAt: string | null;
+  total: number;
+  rated: number;
+  passed: number;
+  failed: number;
+}
+
+export interface InspectionItem {
+  id: number;
+  text: string;
+  result: InspectionResult | null;
+  note: string;
+  issueId: number | null;
+  photos: Attachment[];
+}
+
+export interface Inspection extends InspectionSummary { items: InspectionItem[] }
+
+/** Percent of rated items that passed. "Not applicable" does not count; null when nothing counts. */
+export const inspectionScore = (passed: number, failed: number): number | null =>
+  passed + failed ? Math.round((passed / (passed + failed)) * 100) : null;
 
 // ---- Supplies ----
 

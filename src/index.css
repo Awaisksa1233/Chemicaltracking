@@ -105,6 +105,11 @@ html.dark :focus-visible,
   }
 }
 
+/* .num makes a cell left-to-right, which would also flip its alignment away from the Arabic header. */
+html[dir="rtl"] td.num {
+  text-align: right;
+}
+
 /* Tables become stacked cards up to tablet width so nothing needs horizontal panning. */
 @media (max-width: 767px) {
   /* Each row becomes a card; each cell is labelled from its data-label. */

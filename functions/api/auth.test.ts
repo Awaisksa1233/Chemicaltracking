@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { testEnv } from "../_lib/testdb";
 import { onRequestPost as action } from "./action";
@@ -142,6 +144,15 @@ describe("user management", () => {
     const owner2 = users.users.find((u) => u.username === "owner2")!;
     const res = await del({ request: new Request(URL_ + `/api/users/${owner2.id}`, { method: "DELETE", headers: { cookie: ops } }), env, params: { id: String(owner2.id) } });
     expect(res.status).toBe(403);
+  });
+
+  it("gives an upgraded install its Owner: the admin account, once", async () => {
+    const { env } = await setup();
+    const tier = async () => (await env.DB.prepare("SELECT tier FROM users WHERE username = 'admin'").bind().first<{ tier: string }>())!.tier;
+    await env.DB.prepare("UPDATE users SET tier = 'operations_manager' WHERE username = 'admin'").bind().run(); // as 0007 leaves it
+    const promote = readFileSync("migrations/0008_owner.sql", "utf8").replace(/^--.*$/gm, "");
+    await env.DB.prepare(promote).bind().run();
+    expect(await tier()).toBe("owner");
   });
 
   it("a password reset signs that person out; removal deletes them; you cannot remove yourself", async () => {

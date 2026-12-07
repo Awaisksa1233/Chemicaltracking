@@ -2,7 +2,7 @@ import { canOps } from "../../../src/domain/permissions";
 import type { EntityType } from "../../../src/domain/ops";
 import type { Env } from "../../_lib/db";
 import { fail, ok, readJson, requireUser } from "../../_lib/http";
-import { ENTITY_TYPES, exists, nowIso, photoKeyFromUrl, posInt, text, toAttachment } from "../../_lib/ops";
+import { ENTITY_TYPES, exists, inspectionItemOpen, nowIso, photoKeyFromUrl, posInt, text, toAttachment } from "../../_lib/ops";
 
 type Ctx = { request: Request; env: Env; params: { id: string } };
 
@@ -17,6 +17,7 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
   const caption = text(b?.caption, 200, true);
   if (!b || !ENTITY_TYPES.includes(type) || !entityId || !key || caption === null) return fail("Invalid photo", 400);
   if (!(await exists(env.DB, type, entityId))) return fail("Not found", 404);
+  if (type === "inspection_item" && !(await inspectionItemOpen(env.DB, entityId, auth.user))) return fail("Not allowed", 403);
   const res = await env.DB.prepare(
     "INSERT INTO attachments (entity_type, entity_id, photo_key, caption, uploaded_by, created_at) VALUES (?, ?, ?, ?, ?, ?)",
   ).bind(type, entityId, key, caption, auth.user.id, nowIso()).run();
@@ -31,10 +32,14 @@ export const onRequestPost = async ({ request, env }: Ctx): Promise<Response> =>
 export const onRequestDelete = async ({ request, env, params }: Ctx): Promise<Response> => {
   const auth = await requireUser(request, env);
   if ("response" in auth) return auth.response;
-  const row = await env.DB.prepare("SELECT photo_key, uploaded_by FROM attachments WHERE id = ?")
-    .bind(Number(params.id)).first<{ photo_key: string; uploaded_by: number | null }>();
+  const row = await env.DB.prepare("SELECT entity_type, entity_id, photo_key, uploaded_by FROM attachments WHERE id = ?")
+    .bind(Number(params.id)).first<{ entity_type: EntityType; entity_id: number; photo_key: string; uploaded_by: number | null }>();
   if (!row) return fail("Not found", 404);
-  if (row.uploaded_by !== auth.user.id && !canOps(auth.user.role, "anyEdit")) return fail("Not allowed", 403);
+  // A submitted inspection keeps its evidence, whoever asks.
+  const allowed = row.entity_type === "inspection_item"
+    ? await inspectionItemOpen(env.DB, row.entity_id, auth.user)
+    : row.uploaded_by === auth.user.id || canOps(auth.user.role, "anyEdit");
+  if (!allowed) return fail("Not allowed", 403);
   await env.DB.prepare("DELETE FROM attachments WHERE id = ?").bind(Number(params.id)).run();
   await env.PHOTOS.delete(row.photo_key).catch(() => undefined);
   return ok({ ok: true });
