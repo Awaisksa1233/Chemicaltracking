@@ -75,6 +75,7 @@ const en = {
     confirmed: "Confirmed", pending: "Needs confirmation", confirmEdit: "Confirm / Edit Count",
     of: "of",
     updated: "Last update",
+    floor: "FLOOR DATUM (0 CM)",
   },
   readings: {
     title: "Daily Tank Readings",
@@ -237,6 +238,7 @@ const ar: Strings = {
     confirmed: "مؤكد", pending: "بانتظار التأكيد", confirmEdit: "تأكيد / تعديل العدد",
     of: "من",
     updated: "آخر تحديث",
+    floor: "مستوى الأرض (0 سم)",
   },
   readings: {
     title: "القراءات اليومية للخزانات",
